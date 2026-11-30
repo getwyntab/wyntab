@@ -18,6 +18,10 @@ describe('templates', () => {
       expect(t.isBuiltin).toBe(true)
       expect(t.html).not.toContain('cdn.tailwindcss.com')
       expect(t.html).not.toContain('esm.sh')
+      expect(t.html).not.toMatch(/transition:\s*all\b/i)
+      expect(t.html).not.toMatch(/font-size:\s*(?:[0-9]|1[01])px\b/i)
+      expect(t.html).toContain(':focus-visible')
+      expect(t.html).toContain('overflow-x: clip')
     }
   })
 })

@@ -5,185 +5,263 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minimal - WYNTab</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body, h1, p { margin: 0; }
+
     :root {
       color-scheme: dark;
-      --bg: #090a0f;
-      --surface: rgba(15, 23, 42, 0.72);
-      --surface-solid: #0f172a;
-      --border: #1e293b;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --dim: #64748b;
-      --indigo: #6366f1;
-      --indigo-soft: #818cf8;
-      --emerald: #059669;
+      --bg: #141413;
+      --surface: #1d1d1b;
+      --border: #2e2e2a;
+      --border-strong: #464640;
+      --text: #f5f4f0;
+      --muted: #a8a59e;
+      --accent: #e5e5e0;
+      --accent-ink: #141413;
+      --done: #5c9a6e;
+      --focus: #f5f4f0;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 0.375rem;
+      --radius-md: 0.5rem;
     }
+
     html, body {
-      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: clip;
       background-color: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overflow-x: hidden;
+      font-family: var(--font-sans);
+      caret-color: var(--accent);
     }
-    ::selection { background: #334155; color: #fff; }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    :where(button, input):focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+
     .shell {
-      min-height: 100vh;
-      max-width: 56rem;
-      margin: 0 auto;
+      min-height: 100dvh;
+      max-width: 48rem;
+      margin-inline: auto;
       padding: 2rem;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-    }
-    @media (min-width: 640px) { .shell { padding: 3rem; } }
-    header {
-      display: flex;
+      justify-content: center;
       align-items: center;
-      justify-content: space-between;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.75rem;
-      color: var(--dim);
+      text-align: center;
     }
-    .brand { display: flex; align-items: center; gap: 0.5rem; }
-    .brand svg { color: var(--indigo-soft); }
-    .kbd-hint {
-      display: flex; align-items: center; gap: 0.375rem;
-      padding: 0.25rem 0.625rem;
-      border-radius: 0.375rem;
-      background: var(--surface-solid);
-      border: 1px solid var(--border);
-      color: var(--muted);
+    @media (min-width: 640px) {
+      .shell { padding: 3rem; }
     }
+
     main {
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: center;
-      margin: auto 0;
-      padding: 3rem 0;
     }
-    .greeting { font-size: 0.875rem; font-weight: 500; color: var(--muted); margin-bottom: 0.5rem; letter-spacing: 0.025em; }
+
+    .greeting {
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-block-end: 0.625rem;
+    }
+
     .clock {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: clamp(4.25rem, 12vw, 8rem);
-      font-weight: 800;
-      letter-spacing: -0.05em;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(3.75rem, 11vw, 6rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
       line-height: 1;
       color: var(--text);
-      margin-bottom: 0.75rem;
+      margin-block-end: 0.75rem;
     }
-    .date { font-size: 0.95rem; color: var(--muted); font-weight: 500; margin-bottom: 2.5rem; }
-    .search-form { width: 100%; max-width: 32rem; margin-bottom: 2.5rem; }
+
+    .date {
+      font-size: 0.9375rem;
+      color: var(--muted);
+      margin-block-end: 2.5rem;
+    }
+
+    .search-form {
+      width: 100%;
+      max-width: 32rem;
+      margin-block-end: 2.25rem;
+    }
+
     .search-wrap { position: relative; }
+
     .search-icon {
-      position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
-      color: var(--dim); pointer-events: none; transition: color 150ms;
+      position: absolute;
+      inset-inline-start: 1rem;
+      inset-block-start: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      transition: color 150ms ease-out;
     }
-    .search-wrap:focus-within .search-icon { color: var(--indigo-soft); }
+    .search-wrap:focus-within .search-icon { color: var(--text); }
+
     .search-input {
       width: 100%;
-      padding: 0.875rem 3rem 0.875rem 2.75rem;
-      border-radius: 0.75rem;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(30, 41, 59, 0.9);
+      min-block-size: 46px;
+      padding: 0.75rem 3.25rem 0.75rem 2.75rem;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
       color: var(--text);
-      font-size: 0.875rem;
-      outline: none;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
-      transition: border-color 150ms, background-color 150ms;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      transition: border-color 150ms ease-out;
     }
-    .search-input::placeholder { color: var(--dim); }
-    .search-input:focus { border-color: var(--indigo); background: var(--surface-solid); }
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus { border-color: var(--border-strong); }
+
     .search-submit {
-      position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
-      padding: 0.375rem; border-radius: 0.5rem; border: none;
-      background: #4f46e5; color: #fff; cursor: pointer;
-      display: none; align-items: center; justify-content: center;
-      transition: background-color 150ms;
+      position: absolute;
+      inset-inline-end: 0.5rem;
+      inset-block-start: 50%;
+      transform: translateY(-50%);
+      min-block-size: 32px;
+      min-inline-size: 32px;
+      padding: 0.375rem;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
     }
     .search-submit.visible { display: flex; }
-    .search-submit:hover { background: var(--indigo); }
-    .focus-card {
-      width: 100%; max-width: 28rem;
-      background: var(--surface);
-      border: 1px solid rgba(30, 41, 59, 0.85);
-      border-radius: 0.75rem;
-      padding: 1rem;
-      display: flex; align-items: center; gap: 0.75rem;
+
+    .focus-row {
+      width: 100%;
+      max-width: 28rem;
+      padding-block-start: 1.25rem;
+      border-block-start: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       text-align: left;
     }
+
     .focus-check {
-      width: 1.25rem; height: 1.25rem; border-radius: 0.375rem;
-      border: 1px solid #334155; background: #020617; color: #fff;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer; flex-shrink: 0; transition: all 150ms;
+      min-block-size: 24px;
+      min-inline-size: 24px;
+      width: 1.5rem;
+      height: 1.5rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--accent-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 150ms ease-out, border-color 150ms ease-out;
     }
-    .focus-check:hover { border-color: #64748b; }
-    .focus-check.done { background: var(--emerald); border-color: #10b981; }
+    .focus-check:hover { border-color: var(--text); }
+    .focus-check.done {
+      background: var(--done);
+      border-color: var(--done);
+      color: var(--text);
+    }
+
     .focus-body { flex: 1; min-width: 0; }
+
     .focus-label {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 11px; text-transform: uppercase; color: var(--dim); font-weight: 500;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 500;
     }
+
     .focus-text {
-      display: block; width: 100%; background: none; border: none; padding: 0; font: inherit;
-      text-align: left; font-size: 0.875rem; color: #e2e8f0; cursor: pointer;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      margin-top: 0.125rem;
+      display: block;
+      width: 100%;
+      min-block-size: 28px;
+      background: none;
+      border: none;
+      padding: 0.125rem 0;
+      font-family: var(--font-sans);
+      text-align: left;
+      font-size: 0.9375rem;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .focus-text.empty { color: var(--dim); font-style: italic; }
-    .focus-text.done { color: var(--dim); text-decoration: line-through; }
+    .focus-text.empty { color: var(--muted); }
+    .focus-text.done {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
     .focus-edit {
-      width: 100%; background: transparent; border: none;
-      border-bottom: 1px solid var(--indigo);
-      color: var(--text); font-size: 0.875rem; outline: none; padding: 0.125rem 0;
-    }
-    footer {
-      text-align: center; font-size: 0.75rem; color: #475569;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      width: 100%;
+      min-block-size: 28px;
+      background: transparent;
+      border: none;
+      border-block-end: 1px solid var(--accent);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      padding: 0.125rem 0;
     }
   </style>
 </head>
 <body>
   <div class="shell">
-    <header>
-      <span class="brand">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
-        <span>MINIMAL</span>
-      </span>
-      <div class="kbd-hint">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>
-        <span>K to search</span>
-      </div>
-    </header>
-
     <main>
-      <span id="greeting" class="greeting">Good day</span>
+      <p id="greeting" class="greeting">Good day</p>
       <h1 id="clock" class="clock">00:00</h1>
       <p id="date" class="date"></p>
 
       <form id="search-form" class="search-form">
         <div class="search-wrap">
-          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="search-input" class="search-input" type="text" placeholder="Search the web or paste URL..." autocomplete="off" />
+          <label for="search-input" class="visually-hidden">Search the web or enter URL</label>
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search-input" class="search-input" type="search" placeholder="Search or enter URL..." autocomplete="off" />
           <button id="search-submit" class="search-submit" type="submit" aria-label="Search">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
         </div>
       </form>
 
-      <div class="focus-card">
-        <button id="focus-check" class="focus-check" type="button" aria-label="Toggle focus task"></button>
+      <div class="focus-row">
+        <button id="focus-check" class="focus-check" type="button" aria-label="Mark focus task complete" aria-pressed="false"></button>
         <div class="focus-body">
-          <div class="focus-label">Main Focus Today</div>
-          <button id="focus-display" class="focus-text empty" type="button">Click to set main goal...</button>
-          <input id="focus-edit" class="focus-edit" type="text" placeholder="What is your primary goal?" style="display:none;" />
+          <div class="focus-label">Today's focus</div>
+          <button id="focus-display" class="focus-text empty" type="button">Set a focus for today...</button>
+          <label for="focus-edit" class="visually-hidden">Today's focus</label>
+          <input id="focus-edit" class="focus-edit" type="text" placeholder="What matters most today?" hidden />
         </div>
       </div>
     </main>
-
-    <footer>Keep your mind clear. One task at a time.</footer>
   </div>
 
   <script>
@@ -213,10 +291,11 @@
 
       function renderFocus() {
         focusCheck.classList.toggle('done', taskDone);
+        focusCheck.setAttribute('aria-pressed', String(taskDone));
         focusCheck.innerHTML = taskDone
-          ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+          ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
           : '';
-        focusDisplay.textContent = focusTask || 'Click to set main goal...';
+        focusDisplay.textContent = focusTask || 'Set a focus for today...';
         focusDisplay.className = 'focus-text' + (taskDone ? ' done' : !focusTask ? ' empty' : '');
       }
 
@@ -242,8 +321,8 @@
       });
 
       focusDisplay.addEventListener('click', function () {
-        focusDisplay.style.display = 'none';
-        focusEdit.style.display = 'block';
+        focusDisplay.hidden = true;
+        focusEdit.hidden = false;
         focusEdit.value = focusTask;
         focusEdit.focus();
       });
@@ -255,9 +334,9 @@
           cancellingEdit = false;
           return;
         }
-        focusEdit.style.display = 'none';
-        focusDisplay.style.display = 'block';
-        saveFocus(focusEdit.value, taskDone);
+        focusEdit.hidden = true;
+        focusDisplay.hidden = false;
+        saveFocus(focusEdit.value.trim(), taskDone);
       }
 
       focusEdit.addEventListener('blur', commitFocusEdit);
@@ -266,8 +345,8 @@
           commitFocusEdit();
         } else if (e.key === 'Escape') {
           cancellingEdit = true;
-          focusEdit.style.display = 'none';
-          focusDisplay.style.display = 'block';
+          focusEdit.hidden = true;
+          focusDisplay.hidden = false;
           focusDisplay.focus();
         }
       });

@@ -5,142 +5,277 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Atmosphere - WYNTab</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body, h1, p { margin: 0; }
+
     :root {
       color-scheme: dark;
-      --border: #1e293b;
-      --surface: rgba(15, 23, 42, 0.8);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --dim: #64748b;
-      --indigo: #818cf8;
+      --bg: #111411;
+      --surface: #181c18;
+      --surface-active: #252c25;
+      --border: #283028;
+      --text: #e8ebe4;
+      --muted: #a6b0a2;
+      --accent: #8fa893;
+      --accent-surface: #1e2920;
+      --focus: #c4d7c5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-md: 0.5rem;
+      --radius-lg: 0.75rem;
     }
+
     html, body {
       min-height: 100%;
       width: 100%;
-      overflow-x: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      background: linear-gradient(135deg, #0b0f19 0%, #111827 50%, #0f172a 100%);
+      overflow-x: clip;
+      background-color: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--font-sans);
+      caret-color: var(--accent);
     }
-    html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+    ::selection {
+      background: var(--accent-surface);
+      color: var(--text);
+    }
+
+    :where(button):focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      clip-path: inset(50%);
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      white-space: nowrap;
+    }
+
     .shell {
-      min-height: 100dvh; width: 100%; max-width: 56rem; margin: 0 auto;
-      padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 56rem;
+      margin-inline: auto;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
-    @media (min-width: 640px) { .shell { padding: 2rem; } }
-    header { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    @media (min-width: 640px) {
+      .shell { padding: 2.5rem; }
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
     .brand {
-      display: flex; align-items: center; gap: 0.5rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #cbd5e1;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text);
     }
-    .brand svg { color: var(--indigo); }
-    .controls { display: flex; align-items: center; gap: 0.5rem; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
     .pattern-group {
-      display: flex; align-items: center; padding: 0.25rem;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      padding: 0.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      gap: 0.25rem;
     }
+
     .pattern-btn {
-      padding: 0.25rem 0.75rem; border-radius: 0.5rem; border: none;
-      background: transparent; color: var(--muted); font: inherit; font-weight: 500;
-      cursor: pointer; transition: color 150ms, background-color 150ms;
+      min-block-size: 32px;
+      padding: 0.25rem 0.75rem;
+      border-radius: var(--radius-md);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 150ms ease-out, background-color 150ms ease-out;
     }
-    .pattern-btn:hover { color: #e2e8f0; }
-    .pattern-btn.active { background: var(--border); color: #fff; }
-    .audio-btn {
-      padding: 0.5rem; border-radius: 0.75rem; border: 1px solid var(--border);
-      background: var(--surface); color: var(--muted); cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: all 150ms;
+    .pattern-btn:hover { color: var(--text); }
+    .pattern-btn.active {
+      background: var(--surface-active);
+      color: var(--text);
     }
-    .audio-btn:hover { color: #e2e8f0; }
-    .audio-btn.on { background: rgba(79, 70, 229, 0.2); border-color: rgba(99, 102, 241, 0.4); color: var(--indigo); }
+
+    .ctrl-btn {
+      min-block-size: 38px;
+      min-inline-size: 38px;
+      padding: 0.375rem 0.75rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+    .ctrl-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .ctrl-btn.on {
+      background: var(--accent-surface);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
     main {
-      margin: auto 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; text-align: center; padding: 1.5rem 0;
+      margin-block: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-block: 2rem;
     }
-    .orb-wrap {
-      position: relative; display: flex; align-items: center; justify-content: center;
-      width: min(16rem, 38vmin); height: min(16rem, 38vmin); margin-bottom: 1.5rem;
+
+    .ring {
+      width: min(17rem, 42vmin);
+      height: min(17rem, 42vmin);
+      padding: 1.5rem;
+      border-radius: 9999px;
+      border: 2px solid var(--accent);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
     }
-    .orb-glow {
-      position: absolute; inset: 0; border-radius: 9999px;
-      background: linear-gradient(45deg, rgba(99, 102, 241, 0.2), rgba(14, 165, 233, 0.2), rgba(20, 184, 166, 0.2));
-      filter: blur(24px); transition: transform 1000ms ease-in-out;
+
+    @media (prefers-reduced-motion: no-preference) {
+      .ring {
+        transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), border-color 300ms ease-out;
+      }
+      .ring.scale-inhale { transform: scale(1.1); }
+      .ring.scale-hold { transform: scale(1.03); }
+      .ring.scale-exhale { transform: scale(0.92); }
+      .ring.paused { transform: scale(1); }
     }
-    .orb {
-      position: relative; width: min(14rem, 33vmin); height: min(14rem, 33vmin); border-radius: 9999px;
-      border: 1px solid rgba(99, 102, 241, 0.3);
-      background: rgba(15, 23, 42, 0.45);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-      transition: transform 1000ms ease-in-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      .ring {
+        transition: border-color 200ms ease-out;
+      }
+      .ring.scale-inhale { border-color: var(--focus); }
+      .ring.scale-hold { border-color: var(--accent); }
+      .ring.scale-exhale { border-color: var(--border); }
     }
-    .scale-inhale { transform: scale(1.15); }
-    .scale-hold { transform: scale(1.05); }
-    .scale-exhale { transform: scale(0.9); }
+
     .phase-name {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--indigo); margin-bottom: 0.5rem;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--accent);
     }
+
     .phase-sec {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 3.5rem; font-weight: 800; letter-spacing: -0.05em; color: #fff; line-height: 1;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 3.5rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      line-height: 1;
     }
-    .phase-unit { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: var(--dim); margin-top: 0.25rem; }
-    .mantra { font-size: 0.875rem; font-weight: 500; color: var(--muted); max-width: 24rem; padding: 0 1rem; }
+
+    .phase-unit {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
     footer {
-      display: flex; align-items: center; justify-content: space-between;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.75rem; color: var(--dim); border-top: 1px solid rgba(30, 41, 59, 0.6);
-      padding-top: 0.75rem; flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      color: var(--muted);
+      border-block-start: 1px solid var(--border);
+      padding-block-start: 0.875rem;
     }
-    .cycle-status { display: flex; align-items: center; gap: 0.5rem; }
-    .dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #10b981; }
+
+    .cycles-text {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
     .reset-btn {
-      display: flex; align-items: center; gap: 0.25rem; background: none; border: none;
-      color: var(--dim); font: inherit; cursor: pointer; transition: color 150ms;
+      min-block-size: 32px;
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--radius-md);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      cursor: pointer;
+      transition: color 150ms ease-out, border-color 150ms ease-out;
     }
-    .reset-btn:hover { color: #cbd5e1; }
+    .reset-btn:hover {
+      color: var(--text);
+      border-color: var(--border);
+    }
   </style>
 </head>
 <body>
   <div class="shell">
     <header>
-      <div class="brand">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
-        <span>ATMOSPHERE</span>
-      </div>
+      <h1 class="brand">Atmosphere</h1>
       <div class="controls">
-        <div class="pattern-group">
-          <button id="pat-box" class="pattern-btn active" type="button">Box (4-4-4-4)</button>
-          <button id="pat-relax" class="pattern-btn" type="button">4-7-8 Relax</button>
+        <div class="pattern-group" role="group" aria-label="Breathing pattern">
+          <button id="pat-box" class="pattern-btn active" type="button" aria-pressed="true">Box (4-4-4-4)</button>
+          <button id="pat-relax" class="pattern-btn" type="button" aria-pressed="false">4-7-8 Relax</button>
         </div>
-        <button id="audio-btn" class="audio-btn" type="button" title="Play calming ambient sound" aria-label="Toggle ambient sound"></button>
+        <button id="pause-btn" class="ctrl-btn" type="button">Pause</button>
+        <button id="audio-btn" class="ctrl-btn" type="button" aria-label="Ambient sound" aria-pressed="false"></button>
       </div>
     </header>
 
     <main>
-      <div class="orb-wrap">
-        <div id="orb-glow" class="orb-glow scale-inhale"></div>
-        <div id="orb" class="orb scale-inhale">
-          <span id="phase-name" class="phase-name">Inhale</span>
-          <span id="phase-sec" class="phase-sec">4</span>
-          <span class="phase-unit">seconds</span>
-        </div>
+      <div id="ring" class="ring scale-inhale">
+        <span id="phase-name" class="phase-name">Inhale</span>
+        <span id="phase-sec" class="phase-sec">4</span>
+        <span class="phase-unit">seconds</span>
       </div>
-      <p class="mantra">Inhale peace, exhale tension. Let your mind settle naturally.</p>
+      <div id="phase-live" class="visually-hidden" aria-live="polite"></div>
     </main>
 
     <footer>
-      <div class="cycle-status">
-        <span class="dot"></span>
-        <span id="cycles-text">Cycles completed: 0</span>
-      </div>
+      <span id="cycles-text" class="cycles-text">Cycles completed: 0</span>
       <button id="reset-btn" class="reset-btn" type="button">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
         <span>Reset</span>
       </button>
     </footer>
@@ -152,51 +287,70 @@
         box: [{ name: 'Inhale', dur: 4 }, { name: 'Hold', dur: 4 }, { name: 'Exhale', dur: 4 }, { name: 'Hold', dur: 4 }],
         relax: [{ name: 'Inhale', dur: 4 }, { name: 'Hold', dur: 7 }, { name: 'Exhale', dur: 8 }],
       };
-      const VOL_ON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-      const VOL_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
+      const VOL_ON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+      const VOL_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>';
 
       let patternKey = 'box';
       let phaseIndex = 0;
       let secondsLeft = 4;
       let cycles = 0;
+      let paused = false;
       let audioCtx = null;
 
       const patBox = document.getElementById('pat-box');
       const patRelax = document.getElementById('pat-relax');
+      const pauseBtn = document.getElementById('pause-btn');
       const audioBtn = document.getElementById('audio-btn');
-      const orbGlow = document.getElementById('orb-glow');
-      const orb = document.getElementById('orb');
+      const ring = document.getElementById('ring');
       const phaseName = document.getElementById('phase-name');
       const phaseSec = document.getElementById('phase-sec');
+      const phaseLive = document.getElementById('phase-live');
       const cyclesText = document.getElementById('cycles-text');
       const resetBtn = document.getElementById('reset-btn');
 
+      function announcePhase(phase) {
+        phaseLive.textContent = phase.name + ', ' + phase.dur + ' seconds';
+      }
+
       function render() {
         const phase = PATTERNS[patternKey][phaseIndex];
-        const scaleClass = phase.name === 'Inhale' ? 'scale-inhale' : phase.name === 'Exhale' ? 'scale-exhale' : 'scale-hold';
-        orbGlow.className = 'orb-glow ' + scaleClass;
-        orb.className = 'orb ' + scaleClass;
-        phaseName.textContent = phase.name;
+        const scaleClass = paused
+          ? 'paused'
+          : phase.name === 'Inhale'
+            ? 'scale-inhale'
+            : phase.name === 'Exhale'
+              ? 'scale-exhale'
+              : 'scale-hold';
+        ring.className = 'ring ' + scaleClass;
+        phaseName.textContent = paused ? phase.name + ' (Paused)' : phase.name;
         phaseSec.textContent = String(secondsLeft);
         cyclesText.textContent = 'Cycles completed: ' + cycles;
+
         patBox.classList.toggle('active', patternKey === 'box');
+        patBox.setAttribute('aria-pressed', String(patternKey === 'box'));
         patRelax.classList.toggle('active', patternKey === 'relax');
+        patRelax.setAttribute('aria-pressed', String(patternKey === 'relax'));
+
+        pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+
         const on = !!audioCtx;
         audioBtn.classList.toggle('on', on);
         audioBtn.setAttribute('aria-pressed', String(on));
+        audioBtn.setAttribute('aria-label', on ? 'Mute ambient sound' : 'Play ambient sound');
         audioBtn.innerHTML = on ? VOL_ON : VOL_OFF;
-        audioBtn.title = on ? 'Mute ambient sound' : 'Play calming ambient sound';
       }
 
       let tickTimer = null;
       function startTicker() {
         if (tickTimer) clearInterval(tickTimer);
+        if (paused) return;
         tickTimer = setInterval(function () {
           if (secondsLeft <= 1) {
             const phases = PATTERNS[patternKey];
             phaseIndex = (phaseIndex + 1) % phases.length;
             if (phaseIndex === 0) cycles += 1;
             secondsLeft = phases[phaseIndex].dur;
+            announcePhase(phases[phaseIndex]);
           } else {
             secondsLeft -= 1;
           }
@@ -208,6 +362,7 @@
         patternKey = key;
         phaseIndex = 0;
         secondsLeft = PATTERNS[key][0].dur;
+        announcePhase(PATTERNS[key][0]);
         startTicker();
         render();
       }
@@ -215,10 +370,21 @@
       patBox.addEventListener('click', function () { selectPattern('box'); });
       patRelax.addEventListener('click', function () { selectPattern('relax'); });
 
+      pauseBtn.addEventListener('click', function () {
+        paused = !paused;
+        if (paused) {
+          if (tickTimer) clearInterval(tickTimer);
+        } else {
+          startTicker();
+        }
+        render();
+      });
+
       resetBtn.addEventListener('click', function () {
         cycles = 0;
         phaseIndex = 0;
         secondsLeft = PATTERNS[patternKey][0].dur;
+        announcePhase(PATTERNS[patternKey][0]);
         startTicker();
         render();
       });

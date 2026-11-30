@@ -127,7 +127,8 @@
       font-size: 11px; text-transform: uppercase; color: var(--dim); font-weight: 500;
     }
     .focus-text {
-      font-size: 0.875rem; color: #e2e8f0; cursor: pointer;
+      display: block; width: 100%; background: none; border: none; padding: 0; font: inherit;
+      text-align: left; font-size: 0.875rem; color: #e2e8f0; cursor: pointer;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       margin-top: 0.125rem;
     }
@@ -176,7 +177,7 @@
         <button id="focus-check" class="focus-check" type="button" aria-label="Toggle focus task"></button>
         <div class="focus-body">
           <div class="focus-label">Main Focus Today</div>
-          <div id="focus-display" class="focus-text empty">Click to set main goal...</div>
+          <button id="focus-display" class="focus-text empty" type="button">Click to set main goal...</button>
           <input id="focus-edit" class="focus-edit" type="text" placeholder="What is your primary goal?" style="display:none;" />
         </div>
       </div>
@@ -247,7 +248,13 @@
         focusEdit.focus();
       });
 
+      let cancellingEdit = false;
+
       function commitFocusEdit() {
+        if (cancellingEdit) {
+          cancellingEdit = false;
+          return;
+        }
         focusEdit.style.display = 'none';
         focusDisplay.style.display = 'block';
         saveFocus(focusEdit.value, taskDone);
@@ -255,7 +262,14 @@
 
       focusEdit.addEventListener('blur', commitFocusEdit);
       focusEdit.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') commitFocusEdit();
+        if (e.key === 'Enter') {
+          commitFocusEdit();
+        } else if (e.key === 'Escape') {
+          cancellingEdit = true;
+          focusEdit.style.display = 'none';
+          focusDisplay.style.display = 'block';
+          focusDisplay.focus();
+        }
       });
 
       searchInput.addEventListener('input', function () {

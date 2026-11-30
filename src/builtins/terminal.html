@@ -33,7 +33,10 @@
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
       overflow: hidden;
       display: flex; flex-direction: column;
-      height: 540px;
+      height: min(540px, calc(100dvh - 2rem));
+    }
+    @media (min-width: 640px) {
+      .window { height: min(540px, calc(100dvh - 4rem)); }
     }
     .titlebar {
       display: flex; align-items: center; justify-content: space-between;

@@ -16,9 +16,9 @@
       --indigo: #818cf8;
     }
     html, body {
-      height: 100%;
+      min-height: 100%;
       width: 100%;
-      overflow: hidden;
+      overflow-x: hidden;
       scrollbar-width: none;
       -ms-overflow-style: none;
       background: linear-gradient(135deg, #0b0f19 0%, #111827 50%, #0f172a 100%);
@@ -27,8 +27,8 @@
     }
     html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
     .shell {
-      height: 100vh; width: 100vw; max-width: 56rem; margin: 0 auto;
-      padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+      min-height: 100dvh; width: 100%; max-width: 56rem; margin: 0 auto;
+      padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;
     }
     @media (min-width: 640px) { .shell { padding: 2rem; } }
     header { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
@@ -63,7 +63,7 @@
     }
     .orb-wrap {
       position: relative; display: flex; align-items: center; justify-content: center;
-      width: 16rem; height: 16rem; margin-bottom: 1.5rem;
+      width: min(16rem, 38vmin); height: min(16rem, 38vmin); margin-bottom: 1.5rem;
     }
     .orb-glow {
       position: absolute; inset: 0; border-radius: 9999px;
@@ -71,7 +71,7 @@
       filter: blur(24px); transition: transform 1000ms ease-in-out;
     }
     .orb {
-      position: relative; width: 14rem; height: 14rem; border-radius: 9999px;
+      position: relative; width: min(14rem, 33vmin); height: min(14rem, 33vmin); border-radius: 9999px;
       border: 1px solid rgba(99, 102, 241, 0.3);
       background: rgba(15, 23, 42, 0.45);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -183,14 +183,32 @@
         patRelax.classList.toggle('active', patternKey === 'relax');
         const on = !!audioCtx;
         audioBtn.classList.toggle('on', on);
+        audioBtn.setAttribute('aria-pressed', String(on));
         audioBtn.innerHTML = on ? VOL_ON : VOL_OFF;
         audioBtn.title = on ? 'Mute ambient sound' : 'Play calming ambient sound';
+      }
+
+      let tickTimer = null;
+      function startTicker() {
+        if (tickTimer) clearInterval(tickTimer);
+        tickTimer = setInterval(function () {
+          if (secondsLeft <= 1) {
+            const phases = PATTERNS[patternKey];
+            phaseIndex = (phaseIndex + 1) % phases.length;
+            if (phaseIndex === 0) cycles += 1;
+            secondsLeft = phases[phaseIndex].dur;
+          } else {
+            secondsLeft -= 1;
+          }
+          render();
+        }, 1000);
       }
 
       function selectPattern(key) {
         patternKey = key;
         phaseIndex = 0;
         secondsLeft = PATTERNS[key][0].dur;
+        startTicker();
         render();
       }
 
@@ -201,6 +219,7 @@
         cycles = 0;
         phaseIndex = 0;
         secondsLeft = PATTERNS[patternKey][0].dur;
+        startTicker();
         render();
       });
 
@@ -245,18 +264,7 @@
         render();
       });
 
-      setInterval(function () {
-        if (secondsLeft <= 1) {
-          const phases = PATTERNS[patternKey];
-          phaseIndex = (phaseIndex + 1) % phases.length;
-          if (phaseIndex === 0) cycles += 1;
-          secondsLeft = phases[phaseIndex].dur;
-        } else {
-          secondsLeft -= 1;
-        }
-        render();
-      }, 1000);
-
+      startTicker();
       render();
     })();
   </script>

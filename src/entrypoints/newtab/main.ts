@@ -101,20 +101,92 @@ window.addEventListener('message', async (e) => {
   activeIframe.contentWindow?.postMessage({ id, result }, '*')
 })
 
-// Initial paint
-Promise.all([activeTemplateHtml.getValue(), activeTemplateId.getValue()]).then(
-  ([storedHtml, storedId]) => {
-    render(storedHtml || null, storedId || '')
+interface SyncState {
+  seq: number
+  timer: ReturnType<typeof setTimeout> | null
+  hasRendered: boolean
+  lastHtml: string | null
+  lastId: string
+}
+
+const syncState: SyncState = {
+  seq: 0,
+  timer: null,
+  hasRendered: false,
+  lastHtml: null,
+  lastId: '',
+}
+
+async function syncFromStorage() {
+  const seq = ++syncState.seq
+  try {
+    const [storedHtml, storedId] = await Promise.all([
+      activeTemplateHtml.getValue(),
+      activeTemplateId.getValue(),
+    ])
+    if (seq !== syncState.seq) return
+
+    const nextHtml = storedHtml || null
+    const nextId = storedId || ''
+    if (
+      syncState.hasRendered &&
+      nextHtml === syncState.lastHtml &&
+      nextId === syncState.lastId
+    ) {
+      return
+    }
+
+    syncState.hasRendered = true
+    syncState.lastHtml = nextHtml
+    syncState.lastId = nextId
+    render(nextHtml, nextId)
+  } catch {
+    if (seq !== syncState.seq || syncState.hasRendered) return
+    syncState.hasRendered = true
+    syncState.lastHtml = null
+    syncState.lastId = ''
+    render(null, '')
   }
-)
+}
 
-// React dynamically if active template changes in dashboard
-activeTemplateHtml.watch(async (newHtml) => {
-  const id = await activeTemplateId.getValue()
-  render(newHtml || null, id || '')
-})
+function scheduleSync() {
+  if (syncState.timer !== null) return
+  syncState.timer = setTimeout(() => {
+    syncState.timer = null
+    void syncFromStorage()
+  }, 0)
+}
 
-activeTemplateId.watch(async (newId) => {
-  const html = await activeTemplateHtml.getValue()
-  render(html || null, newId || '')
-})
+export async function initNewTab(): Promise<() => void> {
+  syncState.seq = 0
+  if (syncState.timer !== null) {
+    clearTimeout(syncState.timer)
+    syncState.timer = null
+  }
+  syncState.hasRendered = false
+  syncState.lastHtml = null
+  syncState.lastId = ''
+
+  // React dynamically if active template changes in dashboard
+  const unwatchHtml = activeTemplateHtml.watch(() => {
+    scheduleSync()
+  })
+  const unwatchId = activeTemplateId.watch(() => {
+    scheduleSync()
+  })
+
+  await syncFromStorage()
+
+  return () => {
+    unwatchHtml()
+    unwatchId()
+    if (syncState.timer !== null) {
+      clearTimeout(syncState.timer)
+      syncState.timer = null
+    }
+  }
+}
+
+if (typeof document !== 'undefined' && document.getElementById('root')) {
+  void initNewTab()
+}

@@ -4,223 +4,279 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Terminal - WYNTab</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
-      background-color: #07090e;
-      color: #38bdf8;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: dark;
+      --bg: #07090e;
+      --win-bg: #090b10;
+      --win-border: #1e293b;
+      --text: #f1f5f9;
+      --accent: #38bdf8;
+      --prompt: #818cf8;
+    }
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--accent);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      margin: 0;
-      padding: 0;
+    }
+    body {
+      display: flex; align-items: center; justify-content: center; padding: 1rem;
+    }
+    @media (min-width: 640px) { body { padding: 2rem; } }
+    .window {
+      width: 100%; max-width: 48rem;
+      border-radius: 1rem;
+      border: 1px solid var(--win-border);
+      background: var(--win-bg);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      height: 540px;
+    }
+    .titlebar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid var(--win-border);
+      background: rgba(0, 0, 0, 0.4);
+      font-size: 0.75rem;
+    }
+    .dots { display: flex; align-items: center; gap: 0.5rem; }
+    .dot { width: 0.75rem; height: 0.75rem; border-radius: 9999px; display: inline-block; }
+    .dot-r { background: rgba(244, 63, 94, 0.85); }
+    .dot-a { background: rgba(245, 158, 11, 0.85); }
+    .dot-g { background: rgba(16, 185, 129, 0.85); }
+    .title { margin-left: 0.75rem; color: #94a3b8; font-weight: 500; }
+    .theme-tag { color: #64748b; }
+    .body {
+      flex: 1; padding: 1.25rem; overflow-y: auto;
+      font-size: 0.875rem; line-height: 1.6; color: var(--text);
+      display: flex; flex-direction: column; gap: 0.625rem;
+    }
+    .line-cmd { display: flex; align-items: center; gap: 0.5rem; }
+    .prompt-sym { color: var(--prompt); font-weight: 700; flex-shrink: 0; }
+    .cmd-text { color: var(--accent); font-weight: 600; }
+    .line-out { white-space: pre-wrap; padding-left: 1rem; opacity: 0.9; font-size: 13px; }
+    .input-row { display: flex; align-items: center; gap: 0.5rem; padding-top: 0.25rem; }
+    .cmd-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--text); font: inherit; caret-color: #38bdf8;
     }
   </style>
 </head>
-<body class="bg-[#07090e] min-h-screen flex items-center justify-center p-4 sm:p-8">
-  <div id="root" class="w-full max-w-3xl">
-    <!-- Static fallback for dashboard thumbnail -->
-    <div class="rounded-2xl bg-black/90 border border-slate-800 p-6 font-mono text-sm shadow-2xl">
-      <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800 text-slate-500 text-xs">
-        <span class="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
-        <span class="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
-        <span class="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
-        <span class="ml-2 text-slate-400">wyntab — zsh</span>
+<body>
+  <div id="win" class="window">
+    <div id="titlebar" class="titlebar">
+      <div class="dots">
+        <span class="dot dot-r"></span>
+        <span class="dot dot-a"></span>
+        <span class="dot dot-g"></span>
+        <span class="title">wyntab — zsh</span>
       </div>
-      <div class="text-emerald-400">&gt; session.start — OK</div>
-      <div class="text-slate-400 mt-2">Type "help" for a list of available commands.</div>
+      <span id="theme-tag" class="theme-tag">theme: default</span>
+    </div>
+    <div id="term-body" class="body">
+      <div id="log"></div>
+      <div class="input-row">
+        <span class="prompt-sym">~ $</span>
+        <input id="cmd-input" class="cmd-input" type="text" autocomplete="off" spellcheck="false" autofocus />
+      </div>
     </div>
   </div>
 
-  <script type="module">
-import React, { useState, useEffect, useRef } from 'react';
-import { createRoot } from 'react-dom/client';
-import { Terminal as TerminalIcon } from 'lucide-react';
-const THEMES = {
-    default: { text: 'text-slate-100', accent: 'text-sky-400', prompt: 'text-indigo-400', border: 'border-slate-800', bg: 'bg-[#090b10]' },
-    green: { text: 'text-emerald-300', accent: 'text-emerald-400', prompt: 'text-emerald-500', border: 'border-emerald-950/60', bg: 'bg-[#050f08]' },
-    amber: { text: 'text-amber-200', accent: 'text-amber-400', prompt: 'text-amber-500', border: 'border-amber-950/60', bg: 'bg-[#0f0b05]' },
-    cyan: { text: 'text-cyan-200', accent: 'text-cyan-400', prompt: 'text-cyan-500', border: 'border-cyan-950/60', bg: 'bg-[#050d12]' },
-};
-function TerminalApp() {
-    const [history, setHistory] = useState([
-        { type: 'output', text: 'WYNTab Terminal v0.5.2' },
+  <script>
+    (function () {
+      const THEMES = {
+        default: { text: '#f1f5f9', accent: '#38bdf8', prompt: '#818cf8', border: '#1e293b', bg: '#090b10' },
+        green: { text: '#6ee7b7', accent: '#34d399', prompt: '#10b981', border: 'rgba(6, 78, 59, 0.6)', bg: '#050f08' },
+        amber: { text: '#fde68a', accent: '#fbbf24', prompt: '#f59e0b', border: 'rgba(120, 53, 15, 0.6)', bg: '#0f0b05' },
+        cyan: { text: '#a5f3fc', accent: '#22d3ee', prompt: '#06b6d4', border: 'rgba(22, 78, 99, 0.6)', bg: '#050d12' },
+      };
+
+      let history = [
+        { type: 'output', text: 'WYNTab Terminal v0.6.0' },
         { type: 'output', text: 'Type "help" for a list of commands, or "theme <name>" to customize.' },
-    ]);
-    const [inputVal, setInputVal] = useState('');
-    const [cmdHistory, setCmdHistory] = useState([]);
-    const [historyIndex, setHistoryIndex] = useState(-1);
-    const [themeKey, setThemeKey] = useState('default');
-    const inputRef = useRef(null);
-    const bottomRef = useRef(null);
-    // Load persisted theme
-    useEffect(() => {
-        if (window.wyntab) {
-            window.wyntab.get('terminal_theme').then(saved => {
-                if (saved && THEMES[saved])
-                    setThemeKey(saved);
-            });
-        }
-    }, []);
-    // Auto scroll to bottom
-    useEffect(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, [history]);
-    const handleThemeChange = (newTheme) => {
-        if (THEMES[newTheme]) {
-            setThemeKey(newTheme);
-            if (window.wyntab)
-                window.wyntab.set('terminal_theme', newTheme);
-            return `Theme switched to "${newTheme}".`;
-        }
-        return `Unknown theme: "${newTheme}". Available: default, green, amber, cyan.`;
-    };
-    const executeCommand = (cmd) => {
-        const raw = cmd.trim();
-        if (!raw)
-            return;
+      ];
+      const cmdHistory = [];
+      let historyIndex = -1;
+      let themeKey = 'default';
+
+      const winEl = document.getElementById('win');
+      const titlebarEl = document.getElementById('titlebar');
+      const bodyEl = document.getElementById('term-body');
+      const logEl = document.getElementById('log');
+      const themeTag = document.getElementById('theme-tag');
+      const inputEl = document.getElementById('cmd-input');
+
+      function applyTheme(key) {
+        const t = THEMES[key] || THEMES.default;
+        themeKey = key;
+        winEl.style.setProperty('--text', t.text);
+        winEl.style.setProperty('--accent', t.accent);
+        winEl.style.setProperty('--prompt', t.prompt);
+        winEl.style.setProperty('--win-border', t.border);
+        winEl.style.setProperty('--win-bg', t.bg);
+        titlebarEl.style.borderBottomColor = t.border;
+        themeTag.textContent = 'theme: ' + key;
+      }
+
+      function renderLog() {
+        logEl.innerHTML = '';
+        history.forEach(function (entry) {
+          const div = document.createElement('div');
+          if (entry.type === 'command') {
+            div.className = 'line-cmd';
+            const sym = document.createElement('span');
+            sym.className = 'prompt-sym';
+            sym.textContent = '~ $';
+            const txt = document.createElement('span');
+            txt.className = 'cmd-text';
+            txt.textContent = entry.text;
+            div.appendChild(sym);
+            div.appendChild(txt);
+          } else {
+            div.className = 'line-out';
+            div.textContent = entry.text;
+          }
+          logEl.appendChild(div);
+        });
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+      }
+
+      function executeCommand(rawCmd) {
+        const raw = rawCmd.trim();
+        if (!raw) return;
         const args = raw.split(/\s+/);
         const action = args[0].toLowerCase();
         const rest = args.slice(1).join(' ');
         let output = '';
-        switch (action) {
-            case 'help':
-                output = [
-                    'Available commands:',
-                    '  help               - Display this help message',
-                    '  time               - Display current date and time',
-                    '  search <query>     - Search the web with Google',
-                    '  open <url>         - Open URL in new tab',
-                    '  links              - Display quick access bookmarks',
-                    '  calc <expression>  - Safely evaluate arithmetic expression',
-                    '  theme <name>       - Switch theme (default, green, amber, cyan)',
-                    '  clear              - Clear terminal window',
-                    '  echo <text>        - Print text'
-                ].join('\n');
-                break;
-            case 'time':
-                output = new Date().toLocaleString();
-                break;
-            case 'search':
-                if (!rest) {
-                    output = 'Usage: search <query>';
-                }
-                else {
-                    output = `Searching for: "${rest}"...`;
-                    window.open(`https://www.google.com/search?q=${encodeURIComponent(rest)}`, '_blank');
-                }
-                break;
-            case 'open':
-                if (!rest) {
-                    output = 'Usage: open <url>';
-                }
-                else {
-                    const url = /^https?:\/\//i.test(rest) ? rest : `https://${rest}`;
-                    output = `Opening: ${url}...`;
-                    window.open(url, '_blank');
-                }
-                break;
-            case 'links':
-                output = [
-                    'Quick Shortcuts:',
-                    '  github     -> https://github.com',
-                    '  mdn        -> https://developer.mozilla.org',
-                    '  news       -> https://news.ycombinator.com',
-                    '  reddit     -> https://reddit.com'
-                ].join('\n');
-                break;
-            case 'calc':
-                if (!rest) {
-                    output = 'Usage: calc <expression> (e.g. calc 24 * 60)';
-                }
-                else {
-                    try {
-                        // Safe numeric evaluation
-                        if (/^[0-9+\-*/().\s%]+$/.test(rest)) {
-                            const res = Function(`"use strict"; return (${rest})`)();
-                            output = `= ${res}`;
-                        }
-                        else {
-                            output = 'Error: Invalid arithmetic characters.';
-                        }
-                    }
-                    catch (err) {
-                        output = `Error: ${err.message}`;
-                    }
-                }
-                break;
-            case 'theme':
-                output = handleThemeChange(rest.toLowerCase());
-                break;
-            case 'echo':
-                output = rest;
-                break;
-            case 'clear':
-                setHistory([]);
-                return;
-            default:
-                output = `command not found: "${action}". Type "help" for assistance.`;
-                break;
-        }
-        setHistory(prev => [
-            ...prev,
-            { type: 'command', text: raw },
-            ...(output ? [{ type: 'output', text: output }] : [])
-        ]);
-    };
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter') {
-            const cmd = inputVal;
-            if (cmd.trim()) {
-                setCmdHistory(prev => [...prev, cmd]);
-                setHistoryIndex(-1);
-            }
-            executeCommand(cmd);
-            setInputVal('');
-        }
-        else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            if (cmdHistory.length > 0) {
-                const nextIdx = historyIndex === -1 ? cmdHistory.length - 1 : Math.max(0, historyIndex - 1);
-                setHistoryIndex(nextIdx);
-                setInputVal(cmdHistory[nextIdx]);
-            }
-        }
-        else if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            if (historyIndex !== -1) {
-                const nextIdx = historyIndex + 1;
-                if (nextIdx < cmdHistory.length) {
-                    setHistoryIndex(nextIdx);
-                    setInputVal(cmdHistory[nextIdx]);
-                }
-                else {
-                    setHistoryIndex(-1);
-                    setInputVal('');
-                }
-            }
-        }
-    };
-    const currentTheme = THEMES[themeKey] || THEMES.default;
-    return (React.createElement("div", { onClick: () => inputRef.current?.focus(), className: `w-full max-w-4xl mx-auto rounded-2xl ${currentTheme.bg} border ${currentTheme.border} shadow-2xl overflow-hidden flex flex-col font-mono text-xs sm:text-sm min-h-[500px] max-h-[85vh]` },
-        React.createElement("div", { className: "h-9 px-4 bg-black/40 border-b border-inherit flex items-center justify-between select-none shrink-0" },
-            React.createElement("div", { className: "flex items-center gap-2" },
-                React.createElement("span", { className: "w-3 h-3 rounded-full bg-rose-500/80 inline-block" }),
-                React.createElement("span", { className: "w-3 h-3 rounded-full bg-amber-500/80 inline-block" }),
-                React.createElement("span", { className: "w-3 h-3 rounded-full bg-emerald-500/80 inline-block" })),
-            React.createElement("div", { className: "flex items-center gap-1.5 text-xs text-slate-500 font-medium" },
-                React.createElement(TerminalIcon, { className: "w-3.5 h-3.5" }),
-                React.createElement("span", null, "wyntab \u2014 zsh")),
-            React.createElement("div", { className: "text-[11px] text-slate-600 uppercase font-mono" }, themeKey)),
-        React.createElement("div", { className: "flex-1 p-5 overflow-y-auto space-y-2 select-text" },
-            history.map((item, idx) => (React.createElement("div", { key: idx, className: "leading-relaxed" }, item.type === 'command' ? (React.createElement("div", { className: "flex items-center gap-2" },
-                React.createElement("span", { className: `${currentTheme.prompt} font-semibold` }, "visitor@wyntab:~$"),
-                React.createElement("span", { className: "text-white font-medium" }, item.text))) : (React.createElement("div", { className: `whitespace-pre-wrap ${currentTheme.text} opacity-90 pl-0 sm:pl-2` }, item.text))))),
-            React.createElement("div", { className: "flex items-center gap-2 pt-1" },
-                React.createElement("span", { className: `${currentTheme.prompt} font-semibold shrink-0` }, "visitor@wyntab:~$"),
-                React.createElement("input", { ref: inputRef, type: "text", autoFocus: true, value: inputVal, onChange: (e) => setInputVal(e.target.value), onKeyDown: handleKeyDown, className: "flex-1 bg-transparent text-white outline-none border-none p-0 focus:ring-0" })),
-            React.createElement("div", { ref: bottomRef }))));
-}
-createRoot(document.getElementById('root')).render(React.createElement(TerminalApp, null));
 
+        switch (action) {
+          case 'help':
+            output = [
+              'Available commands:',
+              '  help               - Display this help message',
+              '  time               - Display current date and time',
+              '  search <query>     - Search the web with Google',
+              '  open <url>         - Open URL in new tab',
+              '  links              - Display quick access bookmarks',
+              '  calc <expression>  - Safely evaluate arithmetic expression',
+              '  theme <name>       - Switch theme (default, green, amber, cyan)',
+              '  clear              - Clear terminal window',
+              '  echo <text>        - Print text',
+            ].join('\n');
+            break;
+          case 'time':
+            output = new Date().toLocaleString();
+            break;
+          case 'search':
+            if (!rest) {
+              output = 'Usage: search <query>';
+            } else {
+              output = 'Searching for: "' + rest + '"...';
+              window.open('https://www.google.com/search?q=' + encodeURIComponent(rest), '_blank');
+            }
+            break;
+          case 'open':
+            if (!rest) {
+              output = 'Usage: open <url>';
+            } else {
+              const url = /^https?:\/\//i.test(rest) ? rest : 'https://' + rest;
+              output = 'Opening: ' + url + '...';
+              window.open(url, '_blank');
+            }
+            break;
+          case 'links':
+            output = [
+              'Quick Shortcuts:',
+              '  github     -> https://github.com',
+              '  mdn        -> https://developer.mozilla.org',
+              '  news       -> https://news.ycombinator.com',
+              '  reddit     -> https://reddit.com',
+            ].join('\n');
+            break;
+          case 'calc':
+            if (!rest) {
+              output = 'Usage: calc <expression> (e.g. calc 24 * 60)';
+            } else if (/^[0-9+\-*/().\s%]+$/.test(rest)) {
+              try {
+                const res = Function('"use strict"; return (' + rest + ')')();
+                output = '= ' + res;
+              } catch (err) {
+                output = 'Error: ' + err.message;
+              }
+            } else {
+              output = 'Error: Invalid arithmetic characters.';
+            }
+            break;
+          case 'theme': {
+            const next = rest.toLowerCase();
+            if (THEMES[next]) {
+              applyTheme(next);
+              if (window.wyntab) window.wyntab.set('terminal_theme', next);
+              output = 'Theme switched to "' + next + '".';
+            } else {
+              output = 'Unknown theme: "' + next + '". Available: default, green, amber, cyan.';
+            }
+            break;
+          }
+          case 'echo':
+            output = rest;
+            break;
+          case 'clear':
+            history = [];
+            renderLog();
+            return;
+          default:
+            output = 'command not found: "' + action + '". Type "help" for assistance.';
+        }
+
+        history.push({ type: 'command', text: raw });
+        if (output) history.push({ type: 'output', text: output });
+        renderLog();
+      }
+
+      inputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          const cmd = inputEl.value;
+          if (cmd.trim()) {
+            cmdHistory.push(cmd);
+            historyIndex = -1;
+          }
+          executeCommand(cmd);
+          inputEl.value = '';
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (cmdHistory.length > 0) {
+            historyIndex = historyIndex === -1 ? cmdHistory.length - 1 : Math.max(0, historyIndex - 1);
+            inputEl.value = cmdHistory[historyIndex];
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (historyIndex !== -1) {
+            historyIndex += 1;
+            if (historyIndex < cmdHistory.length) {
+              inputEl.value = cmdHistory[historyIndex];
+            } else {
+              historyIndex = -1;
+              inputEl.value = '';
+            }
+          }
+        }
+      });
+
+      bodyEl.addEventListener('click', function () { inputEl.focus(); });
+
+      if (window.wyntab) {
+        window.wyntab.get('terminal_theme').then(function (saved) {
+          if (saved && THEMES[saved]) applyTheme(saved);
+        });
+      }
+
+      applyTheme(themeKey);
+      renderLog();
+    })();
   </script>
 </body>
 </html>

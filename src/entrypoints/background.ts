@@ -10,20 +10,30 @@ export default defineBackground(() => {
     const dashboardUrl = browser.runtime.getURL('/dashboard.html');
 
     try {
-      // Try to find if the dashboard is already open
-      const tabs = await browser.tabs.query({ windowType: 'normal' });
-      const existingTab = tabs.find(tab => tab.url === dashboardUrl);
+      // Use MV3 runtime.getContexts when available so `tabs` permission is not needed
+      const runtimeWithContexts = browser.runtime as typeof browser.runtime & {
+        getContexts?: (filter: {
+          contextTypes?: string[];
+          documentUrls?: string[];
+        }) => Promise<Array<{ tabId?: number; windowId?: number }>>;
+      };
 
-      if (existingTab && existingTab.id !== undefined) {
-        await browser.tabs.update(existingTab.id, { active: true });
-        if (existingTab.windowId !== undefined) {
-          await browser.windows.update(existingTab.windowId, { focused: true });
+      if (typeof runtimeWithContexts.getContexts === 'function') {
+        const contexts = await runtimeWithContexts.getContexts({
+          contextTypes: ['TAB'],
+          documentUrls: [dashboardUrl],
+        });
+        const existing = contexts[0];
+        if (existing?.tabId !== undefined && existing.tabId >= 0) {
+          await browser.tabs.update(existing.tabId, { active: true });
+          if (existing.windowId !== undefined && existing.windowId >= 0) {
+            await browser.windows.update(existing.windowId, { focused: true });
+          }
+          return;
         }
-      } else {
-        await browser.tabs.create({ url: dashboardUrl });
       }
-    } catch (error) {
-      // Fallback: if query fails for any reason, just open a new tab
+      await browser.tabs.create({ url: dashboardUrl });
+    } catch {
       await browser.tabs.create({ url: dashboardUrl });
     }
   });

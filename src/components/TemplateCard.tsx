@@ -54,9 +54,27 @@ export function TemplateCardSkeleton() {
 // ─── Thumbnail Preview ─────────────────────────────────────────────────────────
 function Thumbnail({ html }: { html?: string }) {
   const [loaded, setLoaded] = useState(false)
+  const [visible, setVisible] = useState(() => typeof IntersectionObserver === 'undefined')
+  const containerRef = useRef<HTMLDivElement>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
+    if (visible || typeof IntersectionObserver === 'undefined' || !containerRef.current) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '120px' }
+    )
+    observer.observe(containerRef.current)
+    return () => observer.disconnect()
+  }, [visible])
+
+  useEffect(() => {
+    if (!visible) return
     setLoaded(false)
     const handleMessage = (e: MessageEvent) => {
       if (e.source === iframeRef.current?.contentWindow && e.data?.type === 'PREVIEW_LOADED') {
@@ -74,7 +92,7 @@ function Thumbnail({ html }: { html?: string }) {
       window.removeEventListener('message', handleMessage)
       clearTimeout(timer)
     }
-  }, [html])
+  }, [html, visible])
 
   if (!html) {
     return (
@@ -91,7 +109,7 @@ function Thumbnail({ html }: { html?: string }) {
   const styledHtml = `<style>html, body { overflow: hidden !important; scrollbar-width: none !important; -ms-overflow-style: none !important; pointer-events: none !important; cursor: default !important; user-select: none !important; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }</style>${html}`
 
   return (
-    <div className="relative aspect-16/10 w-full overflow-hidden bg-bg-b1 border-b border-divider-dim">
+    <div ref={containerRef} className="relative aspect-16/10 w-full overflow-hidden bg-bg-b1 border-b border-divider-dim">
       {/* Skeleton screen cross-fades out when ready */}
       <div
         className={cn(
@@ -102,32 +120,34 @@ function Thumbnail({ html }: { html?: string }) {
         <ThumbnailSkeleton />
       </div>
 
-      {/* Sandboxed iframe cross-fades in once loaded */}
-      <iframe
-        ref={iframeRef}
-        key={html}
-        src={sandboxUrl}
-        onLoad={(e) => {
-          e.currentTarget.contentWindow?.postMessage({ type: 'RUN', html: styledHtml }, '*')
-        }}
-        scrolling="no"
-        loading="lazy"
-        tabIndex={-1}
-        aria-hidden="true"
-        style={{
-          width: '400%',
-          height: '400%',
-          transform: 'scale(0.25)',
-          transformOrigin: '0 0',
-          backgroundColor: 'transparent',
-        }}
-        className={cn(
-          "absolute inset-0 pointer-events-none border-none select-none transition-opacity duration-300 ease-out",
-          loaded ? "opacity-100" : "opacity-0"
-        )}
-        title="Template preview thumbnail"
-        sandbox="allow-scripts allow-forms allow-popups allow-modals"
-      />
+      {/* Sandboxed iframe mounts lazily when visible and cross-fades in */}
+      {visible && (
+        <iframe
+          ref={iframeRef}
+          key={html}
+          src={sandboxUrl}
+          onLoad={(e) => {
+            e.currentTarget.contentWindow?.postMessage({ type: 'RUN', html: styledHtml }, '*')
+          }}
+          scrolling="no"
+          loading="lazy"
+          tabIndex={-1}
+          aria-hidden="true"
+          style={{
+            width: '400%',
+            height: '400%',
+            transform: 'scale(0.25)',
+            transformOrigin: '0 0',
+            backgroundColor: 'transparent',
+          }}
+          className={cn(
+            "absolute inset-0 pointer-events-none border-none select-none transition-opacity duration-300 ease-out",
+            loaded ? "opacity-100" : "opacity-0"
+          )}
+          title="Template preview thumbnail"
+          sandbox="allow-scripts allow-forms allow-popups allow-modals"
+        />
+      )}
     </div>
   )
 }

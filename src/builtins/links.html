@@ -4,163 +4,381 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Links - WYNTab</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
-      background-color: #090a0f;
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      margin: 0;
-      padding: 0;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: dark;
+      --bg: #090a0f;
+      --surface: #0f172a;
+      --surface-soft: rgba(15, 23, 42, 0.72);
+      --border: #1e293b;
+      --border-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --indigo: #4f46e5;
+      --indigo-soft: #818cf8;
     }
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    ::selection { background: #334155; color: #fff; }
+    .shell {
+      min-height: 100vh;
+      max-width: 64rem;
+      margin: 0 auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 640px) { .shell { padding: 3rem; } }
+    header {
+      display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;
+    }
+    @media (min-width: 640px) {
+      header { flex-direction: row; align-items: center; justify-content: space-between; }
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-icon {
+      width: 2.25rem; height: 2.25rem; border-radius: 0.75rem;
+      background: rgba(79, 70, 229, 0.2); border: 1px solid rgba(99, 102, 241, 0.3);
+      display: flex; align-items: center; justify-content: center; color: var(--indigo-soft);
+    }
+    .brand h1 { font-size: 1.125rem; font-weight: 700; color: #f1f5f9; }
+    .brand p { font-size: 0.75rem; color: var(--dim); }
+    .header-actions { display: flex; align-items: center; gap: 0.5rem; width: 100%; }
+    @media (min-width: 640px) { .header-actions { width: auto; } }
+    .search-box { position: relative; flex: 1; }
+    @media (min-width: 640px) { .search-box { width: 16rem; flex: none; } }
+    .search-box svg { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--dim); pointer-events: none; }
+    .search-box input {
+      width: 100%; padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+      border-radius: 0.75rem; background: var(--surface); border: 1px solid var(--border);
+      color: #f1f5f9; font-size: 0.75rem; outline: none; transition: border-color 150ms;
+    }
+    .search-box input::placeholder { color: var(--dim); }
+    .search-box input:focus { border-color: #6366f1; }
+    .add-btn {
+      display: flex; align-items: center; gap: 0.375rem;
+      padding: 0.5rem 0.75rem; border-radius: 0.75rem; border: none;
+      background: var(--indigo); color: #fff; font-size: 0.75rem; font-weight: 600;
+      cursor: pointer; flex-shrink: 0; transition: background-color 150ms;
+    }
+    .add-btn:hover { background: #6366f1; }
+    .cats {
+      display: flex; align-items: center; gap: 0.25rem;
+      margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;
+    }
+    .cat-btn {
+      padding: 0.375rem 0.75rem; border-radius: 0.5rem; border: none;
+      background: transparent; color: var(--muted); font-size: 0.75rem; font-weight: 500;
+      cursor: pointer; transition: color 150ms, background-color 150ms;
+    }
+    .cat-btn:hover { color: #e2e8f0; }
+    .cat-btn.active { background: var(--border); color: #fff; }
+    .grid {
+      display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem;
+    }
+    @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .card {
+      padding: 1rem; border-radius: 1rem;
+      background: var(--surface-soft); border: 1px solid rgba(30, 41, 59, 0.85);
+      display: flex; align-items: center; justify-content: space-between;
+      text-decoration: none; color: inherit;
+      transition: transform 150ms, border-color 150ms, background-color 150ms;
+    }
+    .card:hover { transform: translateY(-2px); border-color: var(--border-hover); background: rgba(30, 41, 59, 0.5); }
+    .card-left { display: flex; align-items: center; gap: 0.875rem; min-width: 0; }
+    .card-icon {
+      width: 2.5rem; height: 2.5rem; border-radius: 0.75rem;
+      background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(51, 65, 85, 0.6);
+      display: flex; align-items: center; justify-content: center; color: #cbd5e1;
+      flex-shrink: 0; transition: color 150ms;
+    }
+    .card:hover .card-icon { color: var(--indigo-soft); }
+    .card-meta { min-width: 0; }
+    .card-title { font-weight: 600; font-size: 0.875rem; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card:hover .card-title { color: #fff; }
+    .card-url { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-actions { display: flex; align-items: center; gap: 0.25rem; flex-shrink: 0; opacity: 0.65; transition: opacity 150ms; }
+    .card:hover .card-actions, .card:focus-within .card-actions { opacity: 1; }
+    .del-btn {
+      padding: 0.375rem; border-radius: 0.5rem; border: none; background: transparent;
+      color: var(--dim); cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: color 150ms, background-color 150ms;
+    }
+    .del-btn:hover { background: rgba(136, 19, 55, 0.5); color: #fb7185; }
+    .empty { grid-column: 1 / -1; padding: 4rem 0; text-align: center; color: var(--dim); font-size: 0.875rem; }
+    footer {
+      text-align: center; font-size: 0.75rem; color: #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-top: auto; padding-top: 1.5rem;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.65);
+      display: none; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 28rem; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 1rem; padding: 1.5rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+    .modal-head h2 { font-size: 1rem; font-weight: 700; color: #fff; }
+    .close-btn {
+      padding: 0.25rem; border-radius: 0.5rem; border: none; background: transparent;
+      color: var(--muted); cursor: pointer; display: flex;
+    }
+    .close-btn:hover { background: var(--border); color: #fff; }
+    .form-col { display: flex; flex-direction: column; gap: 1rem; }
+    .field label { display: block; font-size: 0.75rem; font-weight: 500; color: var(--muted); margin-bottom: 0.375rem; }
+    .field input, .field select {
+      width: 100%; padding: 0.5rem 0.75rem; border-radius: 0.75rem;
+      background: #020617; border: 1px solid var(--border); color: #f1f5f9;
+      font-size: 0.875rem; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: #6366f1; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+    .btn-ghost {
+      padding: 0.5rem 1rem; border-radius: 0.75rem; border: none; background: transparent;
+      color: var(--muted); font-size: 0.75rem; font-weight: 500; cursor: pointer;
+    }
+    .btn-ghost:hover { background: var(--border); color: #fff; }
   </style>
 </head>
-<body class="bg-[#090a0f] text-slate-100 min-h-screen flex flex-col justify-between selection:bg-slate-700 selection:text-white">
-  <div id="root">
-    <!-- Static fallback for dashboard thumbnail -->
-    <div class="min-h-screen p-8 max-w-5xl mx-auto flex flex-col justify-center">
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        {['GitHub', 'MDN Web Docs', 'Reddit', 'YouTube', 'Figma', 'Vercel'].map(name => (
-          <div key={name} class="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between">
-            <span class="font-semibold text-sm text-slate-200">{name}</span>
-          </div>
-        ))}
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        </div>
+        <div>
+          <h1>Bookmarks</h1>
+          <p>Quick launch command center</p>
+        </div>
       </div>
+      <div class="header-actions">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="filter-input" type="text" placeholder="Filter links..." />
+        </div>
+        <button id="open-add" class="add-btn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>Add</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="cats" class="cats"></div>
+    <main id="grid" class="grid"></main>
+    <footer id="footer-count">6 Bookmarks active</footer>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Add Bookmark</h2>
+        <button id="close-add" class="close-btn" type="button" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="add-form" class="form-col">
+        <div class="field">
+          <label for="new-title">Title</label>
+          <input id="new-title" type="text" required placeholder="e.g. Linear, GitHub..." />
+        </div>
+        <div class="field">
+          <label for="new-url">URL</label>
+          <input id="new-url" type="text" required placeholder="e.g. linear.app" />
+        </div>
+        <div class="field">
+          <label for="new-cat">Category</label>
+          <select id="new-cat">
+            <option value="Dev">Dev</option>
+            <option value="Social">Social</option>
+            <option value="Tools">Tools</option>
+          </select>
+        </div>
+        <div class="modal-foot">
+          <button id="cancel-add" class="btn-ghost" type="button">Cancel</button>
+          <button class="add-btn" type="submit" style="padding: 0.5rem 1rem;">Save Bookmark</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <script type="module">
-import React, { useState, useEffect } from 'react';
-import { createRoot } from 'react-dom/client';
-import { Search, Plus, Trash2, ExternalLink, Globe, Compass, X } from 'lucide-react';
-const DEFAULT_BOOKMARKS = [
-    { id: '1', title: 'GitHub', url: 'https://github.com', category: 'Dev', icon: 'Code' },
-    { id: '2', title: 'MDN Web Docs', url: 'https://developer.mozilla.org', category: 'Dev', icon: 'Code' },
-    { id: '3', title: 'Reddit', url: 'https://reddit.com', category: 'Social', icon: 'Share2' },
-    { id: '4', title: 'YouTube', url: 'https://youtube.com', category: 'Social', icon: 'Share2' },
-    { id: '5', title: 'Figma', url: 'https://figma.com', category: 'Tools', icon: 'Wrench' },
-    { id: '6', title: 'Vercel', url: 'https://vercel.com', category: 'Tools', icon: 'Wrench' },
-];
-function LinksApp() {
-    const [bookmarks, setBookmarks] = useState(DEFAULT_BOOKMARKS);
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('All');
-    const [showAddModal, setShowAddModal] = useState(false);
-    const [newTitle, setNewTitle] = useState('');
-    const [newUrl, setNewUrl] = useState('');
-    const [newCategory, setNewCategory] = useState('Dev');
-    // Load persisted bookmarks
-    useEffect(() => {
-        if (window.wyntab) {
-            window.wyntab.get('custom_bookmarks').then(saved => {
-                if (Array.isArray(saved) && saved.length > 0) {
-                    setBookmarks(saved);
-                }
-            });
-        }
-    }, []);
-    const persistBookmarks = (updated) => {
-        setBookmarks(updated);
-        if (window.wyntab) {
-            window.wyntab.set('custom_bookmarks', updated);
-        }
-    };
-    const handleAddBookmark = (e) => {
-        e.preventDefault();
-        if (!newTitle.trim() || !newUrl.trim())
-            return;
-        let url = newUrl.trim();
-        if (!/^https?:\/\//i.test(url))
-            url = `https://${url}`;
-        const newItem = {
-            id: Date.now().toString(),
-            title: newTitle.trim(),
-            url,
-            category: newCategory,
-            icon: newCategory === 'Dev' ? 'Code' : newCategory === 'Tools' ? 'Wrench' : 'Share2'
-        };
-        persistBookmarks([...bookmarks, newItem]);
-        setNewTitle('');
-        setNewUrl('');
-        setShowAddModal(false);
-    };
-    const handleDeleteBookmark = (id, e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const updated = bookmarks.filter(b => b.id !== id);
-        persistBookmarks(updated);
-    };
-    // Filter logic
-    const filtered = bookmarks.filter(b => {
-        const matchesCategory = selectedCategory === 'All' || b.category === selectedCategory;
-        const matchesQuery = b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            b.url.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesCategory && matchesQuery;
-    });
-    const categories = ['All', 'Dev', 'Social', 'Tools'];
-    return (React.createElement("div", { className: "min-h-screen flex flex-col p-8 sm:p-12 max-w-5xl mx-auto w-full" },
-        React.createElement("header", { className: "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8" },
-            React.createElement("div", { className: "flex items-center gap-3" },
-                React.createElement("div", { className: "w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400" },
-                    React.createElement(Compass, { className: "w-5 h-5" })),
-                React.createElement("div", null,
-                    React.createElement("h1", { className: "text-lg font-bold text-slate-100" }, "Bookmarks"),
-                    React.createElement("p", { className: "text-xs text-slate-500" }, "Quick launch command center"))),
-            React.createElement("div", { className: "flex items-center gap-2 w-full sm:w-auto" },
-                React.createElement("div", { className: "relative flex-1 sm:w-64" },
-                    React.createElement(Search, { className: "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" }),
-                    React.createElement("input", { type: "text", value: searchQuery, onChange: (e) => setSearchQuery(e.target.value), placeholder: "Filter links...", className: "w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-100 placeholder-slate-500 text-xs outline-none focus:border-indigo-500 transition-colors" })),
-                React.createElement("button", { type: "button", onClick: () => setShowAddModal(true), className: "flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors shrink-0 shadow-sm" },
-                    React.createElement(Plus, { className: "w-4 h-4" }),
-                    React.createElement("span", null, "Add")))),
-        React.createElement("div", { className: "flex items-center gap-1 mb-6 border-b border-slate-800 pb-3" }, categories.map(cat => (React.createElement("button", { key: cat, type: "button", onClick: () => setSelectedCategory(cat), className: `px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedCategory === cat
-                ? 'bg-slate-800 text-white shadow-xs'
-                : 'text-slate-400 hover:text-slate-200'}` }, cat)))),
-        React.createElement("main", { className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8" },
-            filtered.map(b => (React.createElement("a", { key: b.id, href: b.url, target: "_blank", rel: "noreferrer", className: "group p-4 rounded-2xl bg-slate-900/70 hover:bg-slate-850 border border-slate-800/80 hover:border-slate-700 flex items-center justify-between transition-all hover:-translate-y-0.5 shadow-sm" },
-                React.createElement("div", { className: "flex items-center gap-3.5 min-w-0" },
-                    React.createElement("div", { className: "w-10 h-10 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-slate-300 group-hover:text-indigo-400 transition-colors shrink-0" },
-                        React.createElement(Globe, { className: "w-5 h-5" })),
-                    React.createElement("div", { className: "min-w-0" },
-                        React.createElement("div", { className: "font-semibold text-sm text-slate-200 group-hover:text-white truncate" }, b.title),
-                        React.createElement("div", { className: "text-[11px] font-mono text-slate-500 truncate" }, b.url.replace(/^https?:\/\//i, '').replace(/\/$/, '')))),
-                React.createElement("div", { className: "flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" },
-                    React.createElement("button", { type: "button", onClick: (e) => handleDeleteBookmark(b.id, e), className: "p-1.5 rounded-lg hover:bg-rose-950/50 text-slate-500 hover:text-rose-400 transition-colors", title: "Remove bookmark" },
-                        React.createElement(Trash2, { className: "w-3.5 h-3.5" })),
-                    React.createElement(ExternalLink, { className: "w-3.5 h-3.5 text-slate-500" }))))),
-            filtered.length === 0 && (React.createElement("div", { className: "col-span-full py-16 text-center text-slate-500 text-sm" },
-                "No bookmarks found matching \"",
-                searchQuery,
-                "\""))),
-        showAddModal && (React.createElement("div", { className: "fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4" },
-            React.createElement("div", { className: "w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl" },
-                React.createElement("div", { className: "flex items-center justify-between mb-5" },
-                    React.createElement("h2", { className: "text-base font-bold text-white" }, "Add Bookmark"),
-                    React.createElement("button", { type: "button", onClick: () => setShowAddModal(false), className: "p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors" },
-                        React.createElement(X, { className: "w-4 h-4" }))),
-                React.createElement("form", { onSubmit: handleAddBookmark, className: "flex flex-col gap-4" },
-                    React.createElement("div", null,
-                        React.createElement("label", { className: "block text-xs font-medium text-slate-400 mb-1.5" }, "Title"),
-                        React.createElement("input", { type: "text", required: true, autoFocus: true, value: newTitle, onChange: (e) => setNewTitle(e.target.value), placeholder: "e.g. Linear, GitHub...", className: "w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm outline-none focus:border-indigo-500" })),
-                    React.createElement("div", null,
-                        React.createElement("label", { className: "block text-xs font-medium text-slate-400 mb-1.5" }, "URL"),
-                        React.createElement("input", { type: "text", required: true, value: newUrl, onChange: (e) => setNewUrl(e.target.value), placeholder: "e.g. linear.app", className: "w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm outline-none focus:border-indigo-500" })),
-                    React.createElement("div", null,
-                        React.createElement("label", { className: "block text-xs font-medium text-slate-400 mb-1.5" }, "Category"),
-                        React.createElement("select", { value: newCategory, onChange: (e) => setNewCategory(e.target.value), className: "w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-sm outline-none focus:border-indigo-500" },
-                            React.createElement("option", { value: "Dev" }, "Dev"),
-                            React.createElement("option", { value: "Social" }, "Social"),
-                            React.createElement("option", { value: "Tools" }, "Tools"))),
-                    React.createElement("div", { className: "flex items-center justify-end gap-2 mt-2" },
-                        React.createElement("button", { type: "button", onClick: () => setShowAddModal(false), className: "px-4 py-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium transition-colors" }, "Cancel"),
-                        React.createElement("button", { type: "submit", className: "px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors" }, "Save Bookmark")))))),
-        React.createElement("footer", { className: "text-center text-xs text-slate-600 font-mono mt-auto pt-6" },
-            React.createElement("span", null,
-                bookmarks.length,
-                " Bookmarks active"))));
-}
-createRoot(document.getElementById('root')).render(React.createElement(LinksApp, null));
+  <script>
+    (function () {
+      const DEFAULT_BOOKMARKS = [
+        { id: '1', title: 'GitHub', url: 'https://github.com', category: 'Dev', icon: 'Code' },
+        { id: '2', title: 'MDN Web Docs', url: 'https://developer.mozilla.org', category: 'Dev', icon: 'Code' },
+        { id: '3', title: 'Reddit', url: 'https://reddit.com', category: 'Social', icon: 'Share2' },
+        { id: '4', title: 'YouTube', url: 'https://youtube.com', category: 'Social', icon: 'Share2' },
+        { id: '5', title: 'Figma', url: 'https://figma.com', category: 'Tools', icon: 'Wrench' },
+        { id: '6', title: 'Vercel', url: 'https://vercel.com', category: 'Tools', icon: 'Wrench' },
+      ];
+      const CATEGORIES = ['All', 'Dev', 'Social', 'Tools'];
+      const GLOBE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>';
+      const TRASH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+      const EXT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
 
+      let bookmarks = DEFAULT_BOOKMARKS.slice();
+      let selectedCategory = 'All';
+      let searchQuery = '';
+
+      const catsEl = document.getElementById('cats');
+      const gridEl = document.getElementById('grid');
+      const footerEl = document.getElementById('footer-count');
+      const filterInput = document.getElementById('filter-input');
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const newTitle = document.getElementById('new-title');
+      const newUrl = document.getElementById('new-url');
+      const newCat = document.getElementById('new-cat');
+
+      function persist(updated) {
+        bookmarks = updated;
+        if (window.wyntab) window.wyntab.set('custom_bookmarks', updated);
+        render();
+      }
+
+      function renderCats() {
+        catsEl.innerHTML = '';
+        CATEGORIES.forEach(function (cat) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-btn' + (selectedCategory === cat ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', function () {
+            selectedCategory = cat;
+            render();
+          });
+          catsEl.appendChild(btn);
+        });
+      }
+
+      function render() {
+        renderCats();
+        const q = searchQuery.toLowerCase();
+        const filtered = bookmarks.filter(function (b) {
+          return (selectedCategory === 'All' || b.category === selectedCategory) &&
+            (b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q));
+        });
+
+        gridEl.innerHTML = '';
+        if (filtered.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty';
+          empty.textContent = 'No bookmarks found matching "' + searchQuery + '"';
+          gridEl.appendChild(empty);
+        } else {
+          filtered.forEach(function (b) {
+            const a = document.createElement('a');
+            a.className = 'card';
+            a.href = /^https?:\/\//i.test(b.url) ? b.url : 'https://' + b.url;
+
+            const left = document.createElement('div');
+            left.className = 'card-left';
+
+            const icon = document.createElement('div');
+            icon.className = 'card-icon';
+            icon.innerHTML = GLOBE_SVG;
+
+            const meta = document.createElement('div');
+            meta.className = 'card-meta';
+
+            const title = document.createElement('div');
+            title.className = 'card-title';
+            title.textContent = b.title;
+
+            const url = document.createElement('div');
+            url.className = 'card-url';
+            url.textContent = b.url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
+
+            meta.appendChild(title);
+            meta.appendChild(url);
+            left.appendChild(icon);
+            left.appendChild(meta);
+
+            const actions = document.createElement('div');
+            actions.className = 'card-actions';
+
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'del-btn';
+            del.title = 'Remove bookmark';
+            del.innerHTML = TRASH_SVG;
+            del.addEventListener('click', function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              persist(bookmarks.filter(function (item) { return item.id !== b.id; }));
+            });
+
+            const ext = document.createElement('span');
+            ext.innerHTML = EXT_SVG;
+
+            actions.appendChild(del);
+            actions.appendChild(ext);
+            a.appendChild(left);
+            a.appendChild(actions);
+            gridEl.appendChild(a);
+          });
+        }
+        footerEl.textContent = bookmarks.length + ' Bookmarks active';
+      }
+
+      function openModal() {
+        modalBackdrop.classList.add('open');
+        newTitle.focus();
+      }
+      function closeModal() {
+        modalBackdrop.classList.remove('open');
+      }
+
+      document.getElementById('open-add').addEventListener('click', openModal);
+      document.getElementById('close-add').addEventListener('click', closeModal);
+      document.getElementById('cancel-add').addEventListener('click', closeModal);
+
+      document.getElementById('add-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const title = newTitle.value.trim();
+        let url = newUrl.value.trim();
+        if (!title || !url) return;
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        const cat = newCat.value;
+        persist(bookmarks.concat({
+          id: String(Date.now()),
+          title: title,
+          url: url,
+          category: cat,
+          icon: cat === 'Dev' ? 'Code' : cat === 'Tools' ? 'Wrench' : 'Share2',
+        }));
+        newTitle.value = '';
+        newUrl.value = '';
+        closeModal();
+      });
+
+      filterInput.addEventListener('input', function () {
+        searchQuery = filterInput.value;
+        render();
+      });
+
+      if (window.wyntab) {
+        window.wyntab.get('custom_bookmarks').then(function (saved) {
+          if (Array.isArray(saved) && saved.length > 0) {
+            bookmarks = saved;
+            render();
+          }
+        });
+      }
+
+      render();
+    })();
   </script>
 </body>
 </html>

@@ -4,152 +4,285 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Time - WYNTab</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
-      background-color: #07090e;
-      color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      margin: 0;
-      padding: 0;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: dark;
+      --bg: #07090e;
+      --surface: #0f172a;
+      --surface-soft: rgba(15, 23, 42, 0.6);
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --sky: #38bdf8;
+      --indigo: #4f46e5;
+      --amber: #d97706;
     }
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    ::selection { background: #334155; color: #fff; }
+    .shell {
+      min-height: 100vh;
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    @media (min-width: 640px) { .shell { padding: 3rem; } }
+    header { display: flex; align-items: center; justify-content: space-between; }
+    .tabs {
+      display: flex; align-items: center; gap: 0.25rem;
+      padding: 0.25rem; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 0.75rem;
+      font-size: 0.75rem; font-weight: 500;
+    }
+    .tab-btn {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.375rem 0.75rem; border-radius: 0.5rem;
+      border: none; background: transparent; color: var(--muted);
+      cursor: pointer; font: inherit; transition: color 150ms, background-color 150ms;
+    }
+    .tab-btn:hover { color: #e2e8f0; }
+    .tab-btn.active { background: var(--border); color: #fff; }
+    .fmt-btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem; padding: 0.375rem 0.75rem; border-radius: 0.5rem;
+      background: var(--surface); border: 1px solid var(--border);
+      color: #cbd5e1; cursor: pointer; transition: background-color 150ms;
+    }
+    .fmt-btn:hover { background: var(--border); }
+    main {
+      margin: auto 0;
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 3rem 0;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .time-row { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .time-main { font-size: clamp(4.25rem, 12vw, 8rem); font-weight: 800; letter-spacing: -0.05em; line-height: 1; color: #fff; }
+    .time-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+    .time-sec { font-size: clamp(1.5rem, 3vw, 1.875rem); font-weight: 700; color: var(--sky); }
+    .time-ampm { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
+    .date-str { font-size: 0.95rem; color: var(--muted); font-weight: 500; margin-bottom: 3rem; }
+    .zones {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem;
+      width: 100%; max-width: 42rem;
+    }
+    @media (min-width: 640px) { .zones { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .zone-card {
+      padding: 0.875rem; border-radius: 0.75rem;
+      background: var(--surface-soft); border: 1px solid rgba(30, 41, 59, 0.85);
+      display: flex; flex-direction: column; align-items: center; gap: 0.25rem;
+    }
+    .zone-label { display: flex; align-items: center; gap: 0.375rem; font-size: 11px; color: var(--dim); }
+    .zone-time { font-size: 1rem; font-weight: 700; color: #e2e8f0; }
+    .sw-readout { font-size: clamp(3.5rem, 11vw, 7rem); font-weight: 800; letter-spacing: -0.05em; color: #fff; margin-bottom: 2rem; }
+    .sw-ms { font-size: clamp(1.875rem, 5vw, 3rem); color: var(--sky); }
+    .sw-actions { display: flex; align-items: center; gap: 1rem; }
+    .btn-primary {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.5rem; border-radius: 0.75rem; border: none;
+      background: var(--indigo); color: #fff; font-weight: 700; font-size: 0.875rem;
+      cursor: pointer; transition: background-color 150ms;
+    }
+    .btn-primary:hover { background: #6366f1; }
+    .btn-primary.running { background: var(--amber); }
+    .btn-primary.running:hover { background: #f59e0b; }
+    .btn-reset {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.25rem; border-radius: 0.75rem;
+      background: var(--surface); border: 1px solid var(--border);
+      color: #cbd5e1; font-size: 0.875rem; font-weight: 500;
+      cursor: pointer; transition: background-color 150ms, opacity 150ms;
+    }
+    .btn-reset:hover { background: var(--border); }
+    .btn-reset:disabled { opacity: 0.4; pointer-events: none; }
+    .progress-track { width: 100%; height: 4px; background: var(--surface); border-radius: 9999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #0ea5e9, #6366f1); transition: width 100ms linear; }
   </style>
 </head>
-<body class="bg-[#07090e] text-slate-100 min-h-screen flex flex-col justify-between selection:bg-slate-700 selection:text-white">
-  <div id="root">
-    <!-- Static fallback for dashboard thumbnail -->
-    <div class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-      <div class="p-8 rounded-3xl bg-slate-900/60 border border-slate-800 flex flex-col items-center gap-4 max-w-md w-full">
-        <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">Live Clock</span>
-        <div class="text-7xl font-extrabold tracking-tight text-white font-mono">12:00</div>
-        <div class="text-sm text-slate-400">Saturday, October 24</div>
+<body>
+  <div class="shell">
+    <header>
+      <div class="tabs">
+        <button id="tab-clock" class="tab-btn active" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Clock</span>
+        </button>
+        <button id="tab-timer" class="tab-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
+          <span>Stopwatch</span>
+        </button>
       </div>
-    </div>
+      <button id="fmt-btn" class="fmt-btn" type="button">24-Hour</button>
+    </header>
+
+    <main>
+      <div id="clock-view">
+        <div class="time-row mono">
+          <span id="time-main" class="time-main">00:00</span>
+          <div class="time-side">
+            <span id="time-sec" class="time-sec">00</span>
+            <span id="time-ampm" class="time-ampm" style="display:none;">AM</span>
+          </div>
+        </div>
+        <div id="date-str" class="date-str"></div>
+        <div id="zones" class="zones"></div>
+      </div>
+
+      <div id="sw-view" style="display:none;">
+        <div class="sw-readout mono">
+          <span id="sw-main">00:00</span><span id="sw-ms" class="sw-ms">.00</span>
+        </div>
+        <div class="sw-actions">
+          <button id="sw-toggle" class="btn-primary" type="button">Start</button>
+          <button id="sw-reset" class="btn-reset" type="button" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+      </div>
+    </footer>
   </div>
 
-  <script type="module">
-import React, { useState, useEffect } from 'react';
-import { createRoot } from 'react-dom/client';
-import { Clock, Timer, Play, Pause, RotateCcw, Globe } from 'lucide-react';
-function TimeApp() {
-    const [activeTab, setActiveTab] = useState('clock');
-    const [now, setNow] = useState(new Date());
-    const [is12h, setIs12h] = useState(false);
-    // Stopwatch state
-    const [swRunning, setSwRunning] = useState(false);
-    const [swElapsed, setSwElapsed] = useState(0);
-    // Clock loop
-    useEffect(() => {
-        const timer = setInterval(() => setNow(new Date()), 100);
-        return () => clearInterval(timer);
-    }, []);
-    // Stopwatch loop
-    useEffect(() => {
-        let interval = null;
-        if (swRunning) {
-            const start = Date.now() - swElapsed;
-            interval = setInterval(() => {
-                setSwElapsed(Date.now() - start);
-            }, 20);
-        }
-        return () => clearInterval(interval);
-    }, [swRunning]);
-    // Load format preference
-    useEffect(() => {
-        if (window.wyntab) {
-            window.wyntab.get('time_is12h').then(val => {
-                if (typeof val === 'boolean')
-                    setIs12h(val);
-            });
-        }
-    }, []);
-    const toggleFormat = () => {
-        const next = !is12h;
-        setIs12h(next);
-        if (window.wyntab)
-            window.wyntab.set('time_is12h', next);
-    };
-    // Format local time
-    let hours = now.getHours();
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-    if (is12h)
-        hours = hours % 12 || 12;
-    const timeStr = `${String(hours).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const secondsStr = String(now.getSeconds()).padStart(2, '0');
-    const dateStr = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-    // World clock helpers
-    const getZoneTime = (timeZone) => {
-        try {
-            return new Intl.DateTimeFormat([], {
-                timeZone,
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: is12h
-            }).format(now);
-        }
-        catch {
-            return '--:--';
-        }
-    };
-    // Format stopwatch display
-    const swMinutes = String(Math.floor(swElapsed / 60000)).padStart(2, '0');
-    const swSeconds = String(Math.floor((swElapsed % 60000) / 1000)).padStart(2, '0');
-    const swHundredths = String(Math.floor((swElapsed % 1000) / 10)).padStart(2, '0');
-    // Progress through current minute
-    const secProgress = ((now.getSeconds() + now.getMilliseconds() / 1000) / 60) * 100;
-    return (React.createElement("div", { className: "min-h-screen flex flex-col justify-between p-8 sm:p-12 max-w-4xl mx-auto w-full" },
-        React.createElement("header", { className: "flex items-center justify-between" },
-            React.createElement("div", { className: "flex items-center gap-1 p-1 bg-slate-900 border border-slate-800 rounded-xl text-xs font-medium" },
-                React.createElement("button", { type: "button", onClick: () => setActiveTab('clock'), className: `flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${activeTab === 'clock' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}` },
-                    React.createElement(Clock, { className: "w-3.5 h-3.5" }),
-                    React.createElement("span", null, "Clock")),
-                React.createElement("button", { type: "button", onClick: () => setActiveTab('timer'), className: `flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${activeTab === 'timer' ? 'bg-slate-800 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}` },
-                    React.createElement(Timer, { className: "w-3.5 h-3.5" }),
-                    React.createElement("span", null, "Stopwatch"))),
-            activeTab === 'clock' && (React.createElement("button", { type: "button", onClick: toggleFormat, className: "text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition-colors" }, is12h ? '12-Hour' : '24-Hour'))),
-        React.createElement("main", { className: "my-auto flex flex-col items-center text-center py-12" }, activeTab === 'clock' ? (React.createElement("div", { className: "flex flex-col items-center" },
-            React.createElement("div", { className: "flex items-baseline gap-2 font-mono tabular-nums mb-3" },
-                React.createElement("span", { className: "text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tighter text-white" }, timeStr),
-                React.createElement("div", { className: "flex flex-col items-start gap-1" },
-                    React.createElement("span", { className: "text-2xl sm:text-3xl font-bold text-sky-400" }, secondsStr),
-                    is12h && (React.createElement("span", { className: "text-xs font-bold uppercase tracking-wider text-slate-500" }, ampm)))),
-            React.createElement("div", { className: "text-sm sm:text-base text-slate-400 font-medium mb-12" }, dateStr),
-            React.createElement("div", { className: "grid grid-cols-2 sm:grid-cols-4 gap-3 w-full max-w-2xl" }, [
-                { label: 'UTC', zone: 'UTC' },
-                { label: 'New York', zone: 'America/New_York' },
-                { label: 'London', zone: 'Europe/London' },
-                { label: 'Tokyo', zone: 'Asia/Tokyo' },
-            ].map(item => (React.createElement("div", { key: item.label, className: "p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col items-center gap-1 backdrop-blur-sm" },
-                React.createElement("div", { className: "flex items-center gap-1.5 text-[11px] font-mono text-slate-500" },
-                    React.createElement(Globe, { className: "w-3 h-3 text-slate-400" }),
-                    React.createElement("span", null, item.label)),
-                React.createElement("div", { className: "text-base font-bold font-mono text-slate-200" }, getZoneTime(item.zone)))))))) : (React.createElement("div", { className: "flex flex-col items-center" },
-            React.createElement("div", { className: "text-6xl sm:text-8xl md:text-9xl font-extrabold font-mono tabular-nums text-white mb-8 tracking-tighter" },
-                React.createElement("span", null,
-                    swMinutes,
-                    ":",
-                    swSeconds),
-                React.createElement("span", { className: "text-3xl sm:text-5xl text-sky-400" },
-                    ".",
-                    swHundredths)),
-            React.createElement("div", { className: "flex items-center gap-4" },
-                React.createElement("button", { type: "button", onClick: () => setSwRunning(!swRunning), className: `flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all shadow-lg ${swRunning
-                        ? 'bg-amber-600 hover:bg-amber-500 text-white'
-                        : 'bg-indigo-600 hover:bg-indigo-500 text-white'}` },
-                    swRunning ? React.createElement(Pause, { className: "w-4 h-4 fill-white" }) : React.createElement(Play, { className: "w-4 h-4 fill-white" }),
-                    React.createElement("span", null, swRunning ? 'Pause' : 'Start')),
-                React.createElement("button", { type: "button", onClick: () => {
-                        setSwRunning(false);
-                        setSwElapsed(0);
-                    }, disabled: swElapsed === 0, className: "flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 disabled:opacity-40 disabled:pointer-events-none text-sm font-medium transition-colors" },
-                    React.createElement(RotateCcw, { className: "w-4 h-4" }),
-                    React.createElement("span", null, "Reset")))))),
-        React.createElement("footer", { className: "w-full" },
-            React.createElement("div", { className: "w-full h-1 bg-slate-900 rounded-full overflow-hidden" },
-                React.createElement("div", { className: "h-full bg-gradient-to-r from-sky-500 to-indigo-500 transition-all duration-100 ease-linear", style: { width: `${secProgress}%` } })))));
-}
-createRoot(document.getElementById('root')).render(React.createElement(TimeApp, null));
+  <script>
+    (function () {
+      const ZONES = [
+        { label: 'UTC', zone: 'UTC' },
+        { label: 'New York', zone: 'America/New_York' },
+        { label: 'London', zone: 'Europe/London' },
+        { label: 'Tokyo', zone: 'Asia/Tokyo' },
+      ];
+      const GLOBE_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>';
+      const PLAY_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+      const PAUSE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>';
 
+      let activeTab = 'clock';
+      let is12h = false;
+      let swRunning = false;
+      let swElapsed = 0;
+      let swStart = 0;
+      let swInterval = null;
+
+      const tabClock = document.getElementById('tab-clock');
+      const tabTimer = document.getElementById('tab-timer');
+      const fmtBtn = document.getElementById('fmt-btn');
+      const clockView = document.getElementById('clock-view');
+      const swView = document.getElementById('sw-view');
+      const timeMain = document.getElementById('time-main');
+      const timeSec = document.getElementById('time-sec');
+      const timeAmpm = document.getElementById('time-ampm');
+      const dateStr = document.getElementById('date-str');
+      const zonesEl = document.getElementById('zones');
+      const progressFill = document.getElementById('progress-fill');
+      const swMain = document.getElementById('sw-main');
+      const swMs = document.getElementById('sw-ms');
+      const swToggle = document.getElementById('sw-toggle');
+      const swReset = document.getElementById('sw-reset');
+
+      zonesEl.innerHTML = ZONES.map(function (z, i) {
+        return '<div class="zone-card"><div class="zone-label mono">' + GLOBE_SVG + '<span>' + z.label + '</span></div><div id="zone-' + i + '" class="zone-time mono">--:--</div></div>';
+      }).join('');
+
+      function formatZone(now, tz) {
+        try {
+          return new Intl.DateTimeFormat([], { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: is12h }).format(now);
+        } catch { return '--:--'; }
+      }
+
+      function renderClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        if (is12h) hours = hours % 12 || 12;
+        timeMain.textContent = String(hours).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        timeSec.textContent = String(now.getSeconds()).padStart(2, '0');
+        timeAmpm.textContent = ampm;
+        timeAmpm.style.display = is12h ? 'block' : 'none';
+        dateStr.textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        ZONES.forEach(function (z, i) {
+          document.getElementById('zone-' + i).textContent = formatZone(now, z.zone);
+        });
+        progressFill.style.width = (((now.getSeconds() + now.getMilliseconds() / 1000) / 60) * 100) + '%';
+      }
+
+      function renderStopwatch() {
+        const m = String(Math.floor(swElapsed / 60000)).padStart(2, '0');
+        const s = String(Math.floor((swElapsed % 60000) / 1000)).padStart(2, '0');
+        const h = String(Math.floor((swElapsed % 1000) / 10)).padStart(2, '0');
+        swMain.textContent = m + ':' + s;
+        swMs.textContent = '.' + h;
+        swToggle.classList.toggle('running', swRunning);
+        swToggle.innerHTML = (swRunning ? PAUSE_SVG : PLAY_SVG) + '<span>' + (swRunning ? 'Pause' : 'Start') + '</span>';
+        swReset.disabled = swElapsed === 0;
+      }
+
+      function setTab(tab) {
+        activeTab = tab;
+        tabClock.classList.toggle('active', tab === 'clock');
+        tabTimer.classList.toggle('active', tab === 'timer');
+        clockView.style.display = tab === 'clock' ? 'block' : 'none';
+        swView.style.display = tab === 'timer' ? 'block' : 'none';
+        fmtBtn.style.display = tab === 'clock' ? 'inline-block' : 'none';
+      }
+
+      tabClock.addEventListener('click', function () { setTab('clock'); });
+      tabTimer.addEventListener('click', function () { setTab('timer'); });
+
+      fmtBtn.addEventListener('click', function () {
+        is12h = !is12h;
+        fmtBtn.textContent = is12h ? '12-Hour' : '24-Hour';
+        if (window.wyntab) window.wyntab.set('time_is12h', is12h);
+        renderClock();
+      });
+
+      swToggle.addEventListener('click', function () {
+        swRunning = !swRunning;
+        if (swRunning) {
+          swStart = Date.now() - swElapsed;
+          swInterval = setInterval(function () {
+            swElapsed = Date.now() - swStart;
+            renderStopwatch();
+          }, 20);
+        } else {
+          clearInterval(swInterval);
+        }
+        renderStopwatch();
+      });
+
+      swReset.addEventListener('click', function () {
+        swRunning = false;
+        clearInterval(swInterval);
+        swElapsed = 0;
+        renderStopwatch();
+      });
+
+      if (window.wyntab) {
+        window.wyntab.get('time_is12h').then(function (val) {
+          if (typeof val === 'boolean') {
+            is12h = val;
+            fmtBtn.textContent = is12h ? '12-Hour' : '24-Hour';
+            renderClock();
+          }
+        });
+      }
+
+      renderClock();
+      renderStopwatch();
+      setInterval(renderClock, 100);
+    })();
   </script>
 </body>
 </html>

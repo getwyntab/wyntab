@@ -4,142 +4,281 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minimal - WYNTab</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body {
-      background-color: #090a0f;
-      color: #f8fafc;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: dark;
+      --bg: #090a0f;
+      --surface: rgba(15, 23, 42, 0.72);
+      --surface-solid: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --indigo: #6366f1;
+      --indigo-soft: #818cf8;
+      --emerald: #059669;
+    }
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      margin: 0;
-      padding: 0;
       overflow-x: hidden;
+    }
+    ::selection { background: #334155; color: #fff; }
+    .shell {
+      min-height: 100vh;
+      max-width: 56rem;
+      margin: 0 auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    @media (min-width: 640px) { .shell { padding: 3rem; } }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      color: var(--dim);
+    }
+    .brand { display: flex; align-items: center; gap: 0.5rem; }
+    .brand svg { color: var(--indigo-soft); }
+    .kbd-hint {
+      display: flex; align-items: center; gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 0.375rem;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin: auto 0;
+      padding: 3rem 0;
+    }
+    .greeting { font-size: 0.875rem; font-weight: 500; color: var(--muted); margin-bottom: 0.5rem; letter-spacing: 0.025em; }
+    .clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(4.25rem, 12vw, 8rem);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 1;
+      color: var(--text);
+      margin-bottom: 0.75rem;
+    }
+    .date { font-size: 0.95rem; color: var(--muted); font-weight: 500; margin-bottom: 2.5rem; }
+    .search-form { width: 100%; max-width: 32rem; margin-bottom: 2.5rem; }
+    .search-wrap { position: relative; }
+    .search-icon {
+      position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+      color: var(--dim); pointer-events: none; transition: color 150ms;
+    }
+    .search-wrap:focus-within .search-icon { color: var(--indigo-soft); }
+    .search-input {
+      width: 100%;
+      padding: 0.875rem 3rem 0.875rem 2.75rem;
+      border-radius: 0.75rem;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      font-size: 0.875rem;
+      outline: none;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      transition: border-color 150ms, background-color 150ms;
+    }
+    .search-input::placeholder { color: var(--dim); }
+    .search-input:focus { border-color: var(--indigo); background: var(--surface-solid); }
+    .search-submit {
+      position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+      padding: 0.375rem; border-radius: 0.5rem; border: none;
+      background: #4f46e5; color: #fff; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      transition: background-color 150ms;
+    }
+    .search-submit.visible { display: flex; }
+    .search-submit:hover { background: var(--indigo); }
+    .focus-card {
+      width: 100%; max-width: 28rem;
+      background: var(--surface);
+      border: 1px solid rgba(30, 41, 59, 0.85);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      text-align: left;
+    }
+    .focus-check {
+      width: 1.25rem; height: 1.25rem; border-radius: 0.375rem;
+      border: 1px solid #334155; background: #020617; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; transition: all 150ms;
+    }
+    .focus-check:hover { border-color: #64748b; }
+    .focus-check.done { background: var(--emerald); border-color: #10b981; }
+    .focus-body { flex: 1; min-width: 0; }
+    .focus-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px; text-transform: uppercase; color: var(--dim); font-weight: 500;
+    }
+    .focus-text {
+      font-size: 0.875rem; color: #e2e8f0; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: 0.125rem;
+    }
+    .focus-text.empty { color: var(--dim); font-style: italic; }
+    .focus-text.done { color: var(--dim); text-decoration: line-through; }
+    .focus-edit {
+      width: 100%; background: transparent; border: none;
+      border-bottom: 1px solid var(--indigo);
+      color: var(--text); font-size: 0.875rem; outline: none; padding: 0.125rem 0;
+    }
+    footer {
+      text-align: center; font-size: 0.75rem; color: #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
   </style>
 </head>
-<body class="bg-[#090a0f] text-slate-100 min-h-screen flex flex-col justify-between selection:bg-slate-700 selection:text-white">
-  <div id="root">
-    <!-- Static fallback for dashboard thumbnail -->
-    <div class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-      <div class="text-xs uppercase tracking-widest text-slate-500 font-mono mb-2">Focused Workspace</div>
-      <div class="text-6xl font-extrabold tracking-tight text-slate-100 mb-6 font-mono">12:00</div>
-      <div class="w-full max-w-md h-12 rounded-xl bg-slate-900 border border-slate-800 flex items-center px-4 text-slate-500 text-sm">
-        Search the web or type a command...
+<body>
+  <div class="shell">
+    <header>
+      <span class="brand">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+        <span>MINIMAL</span>
+      </span>
+      <div class="kbd-hint">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>
+        <span>K to search</span>
       </div>
-    </div>
+    </header>
+
+    <main>
+      <span id="greeting" class="greeting">Good day</span>
+      <h1 id="clock" class="clock">00:00</h1>
+      <p id="date" class="date"></p>
+
+      <form id="search-form" class="search-form">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search-input" class="search-input" type="text" placeholder="Search the web or paste URL..." autocomplete="off" />
+          <button id="search-submit" class="search-submit" type="submit" aria-label="Search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="focus-card">
+        <button id="focus-check" class="focus-check" type="button" aria-label="Toggle focus task"></button>
+        <div class="focus-body">
+          <div class="focus-label">Main Focus Today</div>
+          <div id="focus-display" class="focus-text empty">Click to set main goal...</div>
+          <input id="focus-edit" class="focus-edit" type="text" placeholder="What is your primary goal?" style="display:none;" />
+        </div>
+      </div>
+    </main>
+
+    <footer>Keep your mind clear. One task at a time.</footer>
   </div>
 
-  <script type="module">
-import React, { useState, useEffect, useRef } from 'react';
-import { createRoot } from 'react-dom/client';
-import { Search, Check, Sparkles, Command, ArrowRight } from 'lucide-react';
-function MinimalApp() {
-    const [timeStr, setTimeStr] = useState('');
-    const [dateStr, setDateStr] = useState('');
-    const [greeting, setGreeting] = useState('');
-    const [searchQuery, setSearchQuery] = useState('');
-    const [focusTask, setFocusTask] = useState('');
-    const [taskDone, setTaskDone] = useState(false);
-    const [isEditingTask, setIsEditingTask] = useState(false);
-    const searchInputRef = useRef(null);
-    // Time & greeting updater
-    useEffect(() => {
-        const update = () => {
-            const now = new Date();
-            setTimeStr(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }));
-            setDateStr(now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
-            const hr = now.getHours();
-            if (hr < 12)
-                setGreeting('Good morning');
-            else if (hr < 18)
-                setGreeting('Good afternoon');
-            else
-                setGreeting('Good evening');
-        };
-        update();
-        const timer = setInterval(update, 1000);
-        return () => clearInterval(timer);
-    }, []);
-    // Load persisted task from storage
-    useEffect(() => {
-        if (window.wyntab) {
-            window.wyntab.get('minimal_focus').then(v => {
-                if (v && typeof v === 'object') {
-                    setFocusTask(v.text || '');
-                    setTaskDone(!!v.done);
-                }
-            });
-        }
-    }, []);
-    // Save task to storage
-    const saveFocus = (text, done) => {
-        setFocusTask(text);
-        setTaskDone(done);
-        if (window.wyntab) {
-            window.wyntab.set('minimal_focus', { text, done });
-        }
-    };
-    // Keyboard shortcut: Cmd/Ctrl + K to focus search
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-                e.preventDefault();
-                searchInputRef.current?.focus();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, []);
-    const handleSearchSubmit = (e) => {
-        e.preventDefault();
-        const q = searchQuery.trim();
-        if (!q)
-            return;
-        if (/^(https?:\/\/|[a-z0-9-]+\.[a-z]{2,})/i.test(q)) {
-            const url = q.startsWith('http') ? q : `https://${q}`;
-            window.location.href = url;
-        }
-        else {
-            window.location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-        }
-    };
-    return (React.createElement("div", { className: "min-h-screen flex flex-col justify-between p-8 sm:p-12 max-w-4xl mx-auto w-full" },
-        React.createElement("header", { className: "flex items-center justify-between text-xs font-mono text-slate-500" },
-            React.createElement("span", { className: "flex items-center gap-2" },
-                React.createElement(Sparkles, { className: "w-3.5 h-3.5 text-indigo-400" }),
-                React.createElement("span", null, "MINIMAL")),
-            React.createElement("div", { className: "flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-800 text-slate-400" },
-                React.createElement(Command, { className: "w-3 h-3" }),
-                React.createElement("span", null, "K to search"))),
-        React.createElement("main", { className: "flex flex-col items-center text-center my-auto py-12" },
-            React.createElement("span", { className: "text-sm font-medium text-slate-400 mb-2 tracking-wide" }, greeting),
-            React.createElement("h1", { className: "text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tighter text-slate-100 font-mono mb-3" }, timeStr || '00:00'),
-            React.createElement("p", { className: "text-sm sm:text-base text-slate-400 font-medium mb-10" }, dateStr),
-            React.createElement("form", { onSubmit: handleSearchSubmit, className: "w-full max-w-lg mb-10" },
-                React.createElement("div", { className: "relative group" },
-                    React.createElement(Search, { className: "absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 group-focus-within:text-indigo-400 transition-colors" }),
-                    React.createElement("input", { ref: searchInputRef, type: "text", value: searchQuery, onChange: (e) => setSearchQuery(e.target.value), placeholder: "Search the web or paste URL...", className: "w-full pl-11 pr-12 py-3.5 rounded-xl bg-slate-900/90 border border-slate-800/90 focus:border-indigo-500 focus:bg-slate-900 text-slate-100 placeholder-slate-500 text-sm outline-none transition-all shadow-lg" }),
-                    searchQuery && (React.createElement("button", { type: "submit", className: "absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors" },
-                        React.createElement(ArrowRight, { className: "w-3.5 h-3.5" }))))),
-            React.createElement("div", { className: "w-full max-w-md bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-3 text-left backdrop-blur-sm" },
-                React.createElement("button", { type: "button", onClick: () => saveFocus(focusTask, !taskDone), className: `w-5 h-5 rounded-md border flex items-center justify-center transition-colors shrink-0 ${taskDone
-                        ? 'bg-emerald-600 border-emerald-500 text-white'
-                        : 'border-slate-700 hover:border-slate-500 bg-slate-950'}` }, taskDone && React.createElement(Check, { className: "w-3 h-3 stroke-[3]" })),
-                React.createElement("div", { className: "flex-1 min-w-0" },
-                    React.createElement("div", { className: "text-[11px] font-mono uppercase text-slate-500 font-medium" }, "Main Focus Today"),
-                    isEditingTask ? (React.createElement("input", { type: "text", defaultValue: focusTask, autoFocus: true, placeholder: "What is your primary goal?", onBlur: (e) => {
-                            saveFocus(e.target.value, taskDone);
-                            setIsEditingTask(false);
-                        }, onKeyDown: (e) => {
-                            if (e.key === 'Enter') {
-                                saveFocus(e.currentTarget.value, taskDone);
-                                setIsEditingTask(false);
-                            }
-                        }, className: "w-full bg-transparent text-sm text-slate-100 outline-none border-b border-indigo-500 py-0.5" })) : (React.createElement("div", { onClick: () => setIsEditingTask(true), className: `text-sm cursor-pointer truncate transition-colors ${taskDone ? 'line-through text-slate-500' : focusTask ? 'text-slate-200' : 'text-slate-500 italic'}` }, focusTask || 'Click to set main goal...'))))),
-        React.createElement("footer", { className: "text-center text-xs text-slate-600 font-mono" },
-            React.createElement("span", null, "Keep your mind clear. One task at a time."))));
-}
-createRoot(document.getElementById('root')).render(React.createElement(MinimalApp, null));
+  <script>
+    (function () {
+      const clockEl = document.getElementById('clock');
+      const dateEl = document.getElementById('date');
+      const greetingEl = document.getElementById('greeting');
+      const searchForm = document.getElementById('search-form');
+      const searchInput = document.getElementById('search-input');
+      const searchSubmit = document.getElementById('search-submit');
+      const focusCheck = document.getElementById('focus-check');
+      const focusDisplay = document.getElementById('focus-display');
+      const focusEdit = document.getElementById('focus-edit');
 
+      let focusTask = '';
+      let taskDone = false;
+
+      function updateClock() {
+        const now = new Date();
+        clockEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        dateEl.textContent = now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+        const hr = now.getHours();
+        greetingEl.textContent = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function renderFocus() {
+        focusCheck.classList.toggle('done', taskDone);
+        focusCheck.innerHTML = taskDone
+          ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+          : '';
+        focusDisplay.textContent = focusTask || 'Click to set main goal...';
+        focusDisplay.className = 'focus-text' + (taskDone ? ' done' : !focusTask ? ' empty' : '');
+      }
+
+      function saveFocus(text, done) {
+        focusTask = text;
+        taskDone = done;
+        renderFocus();
+        if (window.wyntab) window.wyntab.set('minimal_focus', { text: focusTask, done: taskDone });
+      }
+
+      if (window.wyntab) {
+        window.wyntab.get('minimal_focus').then(function (v) {
+          if (v && typeof v === 'object') {
+            focusTask = v.text || '';
+            taskDone = !!v.done;
+            renderFocus();
+          }
+        });
+      }
+
+      focusCheck.addEventListener('click', function () {
+        saveFocus(focusTask, !taskDone);
+      });
+
+      focusDisplay.addEventListener('click', function () {
+        focusDisplay.style.display = 'none';
+        focusEdit.style.display = 'block';
+        focusEdit.value = focusTask;
+        focusEdit.focus();
+      });
+
+      function commitFocusEdit() {
+        focusEdit.style.display = 'none';
+        focusDisplay.style.display = 'block';
+        saveFocus(focusEdit.value, taskDone);
+      }
+
+      focusEdit.addEventListener('blur', commitFocusEdit);
+      focusEdit.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') commitFocusEdit();
+      });
+
+      searchInput.addEventListener('input', function () {
+        searchSubmit.classList.toggle('visible', searchInput.value.trim().length > 0);
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      searchForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const q = searchInput.value.trim();
+        if (!q) return;
+        const target = /^(https?:\/\/|[a-z0-9-]+\.[a-z]{2,})/i.test(q)
+          ? (q.startsWith('http') ? q : 'https://' + q)
+          : 'https://www.google.com/search?q=' + encodeURIComponent(q);
+        window.top.location.href = target;
+      });
+    })();
   </script>
 </body>
 </html>

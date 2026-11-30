@@ -93,6 +93,9 @@ describe('Dashboard entrypoint', () => {
     const file = new File([maliciousBackup], 'backup.json', { type: 'application/json' })
     fireEvent.change(input, { target: { files: [file] } })
 
+    const confirmBtn = await screen.findByTestId('confirm-restore-btn')
+    fireEvent.click(confirmBtn)
+
     await waitFor(async () => {
       const saved = await userTemplates.getValue()
       const imported = saved?.find((t) => t.id === 'imported-xss')

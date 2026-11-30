@@ -16,6 +16,8 @@ describe('templates', () => {
       expect(t.name).toBeTruthy()
       expect(t.html).toBeTruthy()
       expect(t.isBuiltin).toBe(true)
+      expect(t.html).not.toContain('cdn.tailwindcss.com')
+      expect(t.html).not.toContain('esm.sh')
     }
   })
 })

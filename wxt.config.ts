@@ -15,7 +15,7 @@ export default defineConfig({
     action: {
       default_title: 'Open WYNTab Dashboard',
     },
-    permissions: ['tabs', 'storage', 'unlimitedStorage'],
+    permissions: ['storage', 'unlimitedStorage'],
     icons: {
       '16': 'icon/16.png',
       '32': 'icon/32.png',
@@ -28,7 +28,7 @@ export default defineConfig({
     },
     content_security_policy: {
       sandbox:
-        "sandbox allow-scripts allow-forms allow-popups allow-modals; " +
+        "sandbox allow-scripts allow-forms allow-popups allow-modals allow-top-navigation-by-user-activation; " +
         "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://esm.sh https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com https://cdn.tailwindcss.com;",
     },
   },

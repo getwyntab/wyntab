@@ -21,6 +21,7 @@ interface BackupData {
   version: number
   userTemplates: Template[]
   activeTemplateId: string
+  templateData?: Record<string, unknown>
 }
 
 function createTemplateRecord(name: string, html: string): Template {
@@ -250,10 +251,21 @@ export function Dashboard() {
 
   async function handleExportBackup() {
     try {
+      const templateData: Record<string, unknown> = {}
+      if (typeof browser !== 'undefined' && browser.storage?.local) {
+        const allStored = await browser.storage.local.get(null)
+        for (const [k, v] of Object.entries(allStored)) {
+          if (k.startsWith('tpl:')) {
+            templateData[k] = v
+          }
+        }
+      }
+
       const data: BackupData = {
         version: 1,
         userTemplates: userList,
         activeTemplateId: activeId,
+        templateData,
       }
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(blob)
@@ -285,6 +297,19 @@ export function Dashboard() {
         }))
 
         await userTemplates.setValue(restored)
+
+        if (data.templateData && typeof data.templateData === 'object' && typeof browser !== 'undefined' && browser.storage?.local) {
+          const tplEntries: Record<string, unknown> = {}
+          for (const [k, v] of Object.entries(data.templateData)) {
+            if (k.startsWith('tpl:')) {
+              tplEntries[k] = v
+            }
+          }
+          if (Object.keys(tplEntries).length > 0) {
+            await browser.storage.local.set(tplEntries)
+          }
+        }
+
         if (data.activeTemplateId) {
           const all = [...builtins, ...restored]
           const active = all.find((t) => t.id === data.activeTemplateId)
@@ -304,7 +329,7 @@ export function Dashboard() {
 
   const manifestVersion = typeof browser !== 'undefined' && browser.runtime?.getManifest
     ? browser.runtime.getManifest().version
-    : '0.5.5'
+    : '0.6.0'
 
   // ─── VIEW 4: Full-Screen Template Editor ────────────────────────────────────
   if (editingTemplate) {

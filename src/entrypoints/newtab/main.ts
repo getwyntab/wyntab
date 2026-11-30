@@ -54,21 +54,20 @@ function render(html: string | null, templateId: string) {
   iframe.style.height = '100vh'
   iframe.style.border = 'none'
   iframe.style.display = 'block'
-  iframe.style.backgroundColor = '#090909'
-  iframe.style.colorScheme = 'dark'
+  iframe.style.backgroundColor = 'transparent'
   iframe.style.opacity = '0'
-  iframe.style.transform = 'scale(0.992)'
-  iframe.style.transition = 'opacity 320ms cubic-bezier(0.16, 1, 0.3, 1), transform 320ms cubic-bezier(0.16, 1, 0.3, 1)'
+  iframe.style.transform = 'scale(0.996)'
+  iframe.style.transition = 'opacity 120ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms cubic-bezier(0.16, 1, 0.3, 1)'
   iframe.style.willChange = 'opacity, transform'
   iframe.title = 'New tab'
-  iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals')
+  iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals allow-top-navigation-by-user-activation')
 
   iframe.onload = () => {
     iframe.contentWindow?.postMessage({ type: 'RUN', html }, '*')
   }
 
-  // Graceful fallback: smoothly reveal after 600ms if scriptless or slow CDN
-  fallbackTimer = setTimeout(() => revealIframe(iframe), 600)
+  // Graceful fallback: reveal after 250ms if scriptless or slow CDN
+  fallbackTimer = setTimeout(() => revealIframe(iframe), 250)
 
   activeIframe = iframe
   root.replaceChildren(iframe)

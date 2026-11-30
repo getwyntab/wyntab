@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { Download, FileUp, Database, HardDrive } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Download, FileUp, Database, HardDrive, AlertTriangle, X } from 'lucide-react'
 
 interface SettingsPageProps {
   customCount: number
@@ -13,15 +13,19 @@ export function SettingsPage({
   onImportBackup,
 }: SettingsPageProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-
-    if (confirm('Replace all current custom templates? This cannot be undone.')) {
-      onImportBackup(file)
-    }
+    setPendingFile(file)
     e.target.value = ''
+  }
+
+  function handleConfirmRestore() {
+    if (!pendingFile) return
+    onImportBackup(pendingFile)
+    setPendingFile(null)
   }
 
   return (
@@ -40,7 +44,7 @@ export function SettingsPage({
           <h3 className="text-[14px] font-semibold text-text-primary">Data Backup & Restore</h3>
         </div>
         <p className="text-[12px] text-text-muted leading-relaxed">
-          Your custom templates are stored locally in your browser. Export a portable JSON backup file to sync between devices or keep your templates safe.
+          Your custom templates and template widget data are stored locally in your browser. Export a portable JSON backup file to sync between devices or keep your templates safe.
         </p>
 
         <div className="flex items-center gap-3 pt-2">
@@ -94,6 +98,51 @@ export function SettingsPage({
           </div>
         </div>
       </section>
+
+      {/* Restore Confirmation Modal */}
+      {pendingFile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs select-none">
+          <div className="w-full max-w-md bg-bg-a1 border border-divider-bright rounded-lg shadow-2xl overflow-hidden">
+            <div className="h-12 px-4 border-b border-divider-dim flex items-center justify-between">
+              <div className="flex items-center gap-2 text-accent-bright">
+                <AlertTriangle size={16} />
+                <h3 className="text-[13px] font-semibold text-text-primary">Restore Backup</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingFile(null)}
+                className="h-7 w-7 rounded flex items-center justify-center text-text-muted hover:text-text-primary hover:bg-bg-a4 transition-colors"
+                title="Cancel"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="p-5">
+              <p className="text-[13px] text-text-secondary leading-relaxed">
+                Replace all current custom templates with <strong className="text-text-primary font-semibold">{pendingFile.name}</strong>? This cannot be undone.
+              </p>
+            </div>
+            <div className="h-14 px-4 bg-bg-a2/40 border-t border-divider-dim flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingFile(null)}
+                className="h-8 px-3.5 rounded-md text-[12px] font-medium text-text-muted hover:text-text-primary hover:bg-bg-a4 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmRestore}
+                data-testid="confirm-restore-btn"
+                className="h-8 px-4 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-[12px] font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <FileUp size={13} />
+                <span>Restore Backup</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
